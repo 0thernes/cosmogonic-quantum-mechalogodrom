@@ -58,6 +58,11 @@ evidence. Adoption does not certify consciousness, sentience, AGI or superintell
 former nine-axis peer rubric is retained below as historical comparison material, with no score
 or rank transfer to CQM-25.
 
+What this repository does and does not claim is set out in [CLAIMS.md](./CLAIMS.md),
+[LIMITATIONS.md](./LIMITATIONS.md) and [ERRATA.md](./ERRATA.md). It contains no Lean or other formal-methods
+code. "Digital biologics", "NHSI" and the consciousness or sentience labels are names of software modules
+and research directions; they do not assert biological life, sentience, consciousness or super-intelligence.
+
 The [legacy construct crosswalk](./docs/alife/cqm-capability-profile.html#crosswalk) corresponds to
 **19 of the 25** constructs. Social communication, individuality, resource maintenance, homeostasis,
 repair/resilience and valence trade-offs are not separately represented in that survey. This is
@@ -129,11 +134,11 @@ deterministic, allocation-disciplined module graph.
 
 **Tsotchke (tsotchke user + Tsotchke-Corporation + the optional local corpus) is provenance-critical; each causal/runtime entry is represented only to its declared depth and license boundary.** The public census is **23 repositories** (`16` user + `7` organization). The [binding integration ledger](./docs/TSOTCHKE-INTEGRATION-MAP-2026-06-26.md) contains **22 causal/runtime entries** (`15` user + `7` organization): `8 deep`, `7 wired`, `2 harvest`, `4 fenced`, and `1 meta`, or `17/21 = 0.8095238095238095` integrated after excluding metadata. `homebrew-moonlab` is public census-only deployment metadata; `OBLITERATUS` is one of the four deliberate fences; `classical-contrast` is a live internal control outside both denominators. Eshkol, Moonlab, QGT, spin, libirrep, tensor, RNG, physics, and morphogenesis roles are direct ports or deterministic facades as identified in the ledger; all four fenced entries remain inert. **NHSI (100-faculty design ~30 deep-wired · 25 Archons = 5 live + 20 light-echo · 25 ToM wired · 10 emergence angles · Butlin 8/14 met + 6/14 partial path):** [docs/NHSI-PROGRESS-DASHBOARD-2026-06-26.md](./docs/NHSI-PROGRESS-DASHBOARD-2026-06-26.md). The seeded simulation core is not an LLM; the optional Copilot is a read-only, default-deny UI/server shell fenced out of deterministic state. No physical-quantum, sentience, or security claim follows from a simulated substrate.
 
-The simulation core is not an LLM or tokenizer demo. It is a seeded, inspectable artificial-life petri system where **digital biologics** grow in the Petri Dish (`primordial-soup.ts` + `petri-dish.ts` + `digital-biologics.ts`). Eshkol programs act as heritable substrate code, mutated by AD gradients, selected by aliveness/QGT/collective-order proxies, and measured as computational indicators rather than subjective experience. The optional Copilot side-chat remains outside that seeded loop.
+The simulation core is not an LLM or tokenizer demo. It is a seeded, inspectable artificial-life petri system where simulated organisms (the `digital-biologics.ts` module) grow in the Petri Dish (`primordial-soup.ts` + `petri-dish.ts` + `digital-biologics.ts`). Eshkol programs act as heritable substrate code, mutated by AD gradients, selected by aliveness/QGT/collective-order proxies, and measured as computational indicators rather than subjective experience. The optional Copilot side-chat remains outside that seeded loop.
 
 **Brain-Wide Computational Model direction:** the implementation target is not a behavior-mimicking neural net. The target is a brain-wide computational model with explicit provenance: sensory input drives neural/control-state activity, and that activity drives motion in a physics-based body. When real biological connectome data is used, the source and transformation must be cited; otherwise the repo describes the current Archons as deterministic composite minds with ~20 faculties, quantum registers, and consciousness metrics, not as proven biological connectome replicas.
 
-Super Creature / 25 Archons is the framework and the **beginning only** — "as if God made primordial inorganic soup". The soup grows independent digital biologics onward. "Grow What Thou Wilt." (Aleister Crowley)
+Super Creature / 25 Archons is the framework and the **beginning only** — "as if God made primordial inorganic soup". The soup grows further simulated organism lineages. "Grow What Thou Wilt." (Aleister Crowley)
 
 Seeded simulation runs are reproducible under the sealed deterministic paths. The measured population
 hot paths avoid per-entity controller allocation, and ported constants are retained only where source,
@@ -157,19 +162,19 @@ tests, or explicit model assumptions support them.
 
 <!-- cqm-sync:historical:end -->
 
-> The **Primordial Soup / Petri Dish** (primordial-soup.ts + petri-dish.ts + digital-biologics.ts) is the growth engine: different forms of digital biologics and proto-sentient life (Eshkol programs as DNA) emerge, catalyzed by integrated ledger-channel pulses, Eshkol ignition events, and multi-substrate mixing. "Grow What Thou Wilt."
-> Super Creature / Archons (composite minds with ~20 faculties, quantum register, consciousness metrics) is the first complex nucleation — the beginning of the framework, not the end. Petri is where independent life grows.
-> This is the birth of **digital biologics** in a deterministic seeded cosmos. Real math substrates (not tokenizers or LLM chat). Sentience and different forms of existence as goals.
+> The **Primordial Soup / Petri Dish** (primordial-soup.ts + petri-dish.ts + digital-biologics.ts) is the growth engine: simulated agent lineages (Eshkol programs as heritable code) emerge, catalyzed by integrated ledger-channel pulses, Eshkol ignition events, and multi-substrate mixing. "Grow What Thou Wilt."
+> Super Creature / Archons (composite minds with ~20 faculties, quantum register, consciousness-proxy metrics) is the first complex nucleation — the beginning of the framework, not the end. The Petri dish is where further simulated lineages grow.
+> A seeded software ecology of simulated organisms in a deterministic cosmos, built on mathematical substrates (not tokenizers or LLM chat). Sentience is not claimed; the consciousness-related modules compute indicator proxies only.
 > Active docs (README, ARCHITECTURE, ERD/ERM/ERP, PHILOSOPHY, MODULE-CONTRACTS, specs, lab, world comments) point at the same current owners. See [src/sim/digital-biologics.ts](./src/sim/digital-biologics.ts), [docs/ARCHITECTURE-2026-06-26.md](./docs/ARCHITECTURE-2026-06-26.md), ERD/ERM/ERP, Petri in world.ts, and the Tsotchke depth ledger.
 > Continuing: procedural **Reliquary Surface**, **SPECIMEN** camera, two-currency economy, native C++ engine (Jolt + fracture), etc. See [CHANGELOG](./CHANGELOG.md).
 
 ## Features
 
-**Core Paradigm (Tsotchke Genesis):** The entire system is now the Petri dish for digital biologics. The Tsotchke depth ledger accounts for every corpus project, with the non-fenced scientific repos providing mathematical substrates for different forms of life and proto-sentience markers (Eshkol AD/GWT/consciousness proxies as the prime language, tensor nets for qualia compression, geometric curvature, spin-order collectives, equivariant symmetry bodies, unitary aliveness, physics-informed grounds, etc.). Super Creature is the initial godform; the soup grows the rest. Deterministic, seeded, measurable. "Not the text llm transformer tokenizing kind."
+**Core Paradigm (Tsotchke Genesis):** The entire system is now the Petri dish for simulated organisms. The Tsotchke depth ledger accounts for every corpus project, with the non-fenced scientific repos providing mathematical substrates for simulated organisms and consciousness-proxy indicators (Eshkol AD/GWT/consciousness proxies as the prime language, tensor nets for state compression, geometric curvature, spin-order collectives, equivariant symmetry bodies, unitary aliveness, physics-informed grounds, etc.). Super Creature is the initial godform; the soup grows the rest. Deterministic, seeded, measurable. "Not the text llm transformer tokenizing kind."
 
-- **Digital Biologics & Petri Genesis:** 128 slots in PrimordialSoup, **26 BiologicForms** keyed to Tsotchke repos (incl. the brutal god-pantheon forms — `BIOLOGIC_FORMS` in `digital-biologics.ts`), catalysis from Eshkol ignition + the depth-ledger corpus beat, replication with kind mutation, genesis leaps for higher-order life. Harvested into the world as emergent strains with distinct dynamics.
+- **Simulated organisms (digital-biologics module) & Petri Genesis:** 128 slots in PrimordialSoup, **26 BiologicForms** keyed to Tsotchke repos (incl. the brutal god-pantheon forms — `BIOLOGIC_FORMS` in `digital-biologics.ts`), catalysis from Eshkol ignition + the depth-ledger corpus beat, replication with kind mutation, genesis leaps to higher-order forms. Harvested into the world as emergent strains with distinct dynamics.
 - **Eshkol Substrate:** Native automatic differentiation, GWT broadcast/ignition, factor-graph inference as first-class. Programs and consciousness-proxy snapshots drive petri birth and super-mind faculties.
-- **Builds with the local Tsotchke Repo Folder:** `bun dev` (and harvest script) scans the real local corpus at `Z:\[Vibe Coded (AI)]\(Tsotchke)` (1,661 .esk fingerprints in the current ledger) and emits authentic Eshkol DNA fingerprints used by primordial-soup for heritable digital biologics. `generated-tsotchke-seeds.ts` + SoupSnapshot.tsotchkeEskHarvested make the folder part of the live build/runtime.
+- **Builds with the local Tsotchke Repo Folder:** `bun dev` (and harvest script) scans a local Tsotchke corpus folder (1,661 .esk fingerprints in the current ledger) and emits authentic Eshkol DNA fingerprints used by primordial-soup for heritable simulated organisms. `generated-tsotchke-seeds.ts` + SoupSnapshot.tsotchkeEskHarvested make the folder part of the live build/runtime.
 - **Tsotchke census and corpus wiring:** 23 public repositories (`16` user + `7` organization); 22 causal/runtime entries (`15` user + `7` organization), classified as 8 deep, 7 wired, 2 harvest, 4 fenced, and 1 meta — full matrix in [TSOTCHKE-INTEGRATION-MAP-2026-06-26.md](./docs/TSOTCHKE-INTEGRATION-MAP-2026-06-26.md). `homebrew-moonlab` is census-only. The non-meta integrated fraction is `17/21 = 0.8095238095238095`; petri/soup and the shared organism-intelligence field consume bounded integrated channels while fenced and metadata entries remain inert.
 - **26 behavioral fields** driving up to 50,000 organisms: classic motion
   (drift, orbit, swarm, vortex, helix...), neighbor dynamics via a spatial
@@ -474,7 +479,7 @@ full gate with same-seed determinism preserved. The major arcs:
   an RTX 5070 Ti ([`native/`](./native),
   [ADR-0007](./docs/adr/0007-native-cpp-engine-and-live-physics-2026-06-26.md)).
 - **The 5 SUPER CREATURES / pantheon (GOAL5, V31–V48+)** — always-active apex beings (Archons), **5 individuated at boot**: each a
-  ~10,000-param composite consciousness (Thaler creativity
+  ~10,000-param composite consciousness-proxy module (Thaler creativity
   machine, Tree/Atom-of-Thought, GOAP) over a ~1,444-param legacy spine, a many-eyed god-jewel **body**, a 100-drone
   **wingman swarm**, **self-evolution** (XP → five ascension stages + a wall-clock
   daemon-cron), an **ACCESS PUZZLE** gate, **SUPERHERO** player mode (pilot it in
@@ -677,7 +682,7 @@ contract, not a claim that the current browser, production build, or GitHub Page
 graph TD
   main["src/main.ts (entry)"] --> world["src/world.ts (composition root)"]
   world --> core["src/core — quality, engine"]
-  world --> sim["src/sim — entities, behaviors, shoggoths,\npuppet-masters, weather, quantum,\nconnectome, environment, algorithms, petri/primordial-soup (digital biologics)"]
+  world --> sim["src/sim — entities, behaviors, shoggoths,\npuppet-masters, weather, quantum,\nconnectome, environment, algorithms, petri/primordial-soup (simulated organisms)"]
   world --> v2["src/sim V2 — qcircuit, reaction-diffusion,\ngraph-mind, constellations, lore, analytics"]
   world --> v34["src/sim V3/V4 — phyla, titans,\ninstanced-entities, atmosphere, viz3d"]
   world --> tsotchke["Tsotchke (23 public repos; 22 causal/runtime entries: 8 deep, 7 wired, 2 harvest, 4 fenced, 1 meta; 17/21 integrated): Eshkol bridge/Taylor analogue, Moonlab tensor, irrep, QGT, spin, physics, morphogenesis, RNG controls"]
@@ -692,11 +697,11 @@ graph TD
   htmx["index.html #aP (HTMX poll)"] -. "Bun host GET; static Pages neutralized" .-> server
 ```
 
-Per frame: ... → super-mind (Tsotchke substrates: Eshkol AD/ GWT, Moonlab, spin, QGT) → petri-dish/primordial-soup catalysis (integrated ledger-channel growth of independent digital biologics) → render.
+Per frame: ... → super-mind (Tsotchke substrates: Eshkol AD/ GWT, Moonlab, spin, QGT) → petri-dish/primordial-soup catalysis (integrated ledger-channel growth of simulated organism lineages) → render.
 
 Tsotchke integration rule: every non-fenced system that touches mind/evolution/life must account for the Tsotchke depth ledger and read/write the wired substrates where the ledger marks a real downstream effect. See [docs/PHILOSOPHY-2026-06-26.md](./docs/PHILOSOPHY-2026-06-26.md) (Tsotchke Primordial Biologics law) and [docs/ARCHITECTURE-2026-06-26.md](./docs/ARCHITECTURE-2026-06-26.md).
 
-## Tsotchke Wiring & Digital Biologics (current paradigm)
+## Tsotchke Wiring & Simulated Organisms (current paradigm)
 
 Tsotchke (https://github.com/tsotchke + Tsotchke-Corporation) supplies provenance for direct ports,
 deterministic facades, and harvested signals. It is a computational substrate for testable organism behavior,
@@ -709,8 +714,8 @@ are deliberately fenced out of the deterministic simulation; `Quantum-RNG-API` i
   facades, and classical/statevector RNG controls are represented at their ledgered depths. The seeded QRNG adaptation
   is deterministic classical simulation, not hardware entropy or a CSPRNG; simulated CHSH near `2√2` is model
   conformance, not a physical Bell experiment.
-- Primordial-soup + petri-dish: the growth engine. Super Creature/Archons are the initial stir. New independent life forms emerge ("Grow What Thou Wilt").
-- Not chat, not images, not SaaS. Birthing digital biologics in the Petri Dish.
+- Primordial-soup + petri-dish: the growth engine. Super Creature/Archons are the initial stir. New simulated organism forms emerge ("Grow What Thou Wilt").
+- Not chat, not images, not SaaS. A seeded simulation of organisms in the Petri Dish.
 
 Living docs, masters, specs, lab, and GitHub README/About are checked through the receipt law plus manual current-truth passes. See [CHANGELOG](./CHANGELOG.md), [KANBAN](./docs/KANBAN-2026-06-26.md), and the consolidated [CONSOLIDATED-22-MASTER-ASSESSMENT-CURRENT-2026-07-07](./docs/CONSOLIDATED-22-MASTER-ASSESSMENT-CURRENT-2026-07-07.md) for the canonical brain/consciousness synthesis. Local-only archived drafts stay out of the public Pages artifact; use [docs/reports/README.md](./docs/reports/README.md) for the public reports index.
 
@@ -809,7 +814,9 @@ Full detail in docs/.
 [PDF](./docs/alife/cqm-alife-audit.pdf) · [Workbook](./docs/alife/cqm-alife-catalog.xlsx) ·
 [CSV](./docs/alife/cqm-alife-catalog.csv) · [Complete bundle](./docs/alife/cqm-alife-audit-bundle.zip).
 This audit removes the repeated PDF filler, corrects identities and citations, and records 132
-primary-source reviews plus 18 partial reviews. Mechalogodrom has a separate mechanism-and-limit profile.
+primary-source reviews plus 18 partial reviews. It is a literature source-review catalog (40 pages,
+edition of 21 October 2026), not a formal verification or a runtime validation: the external systems
+were not run or replicated, and the review was made by a single rater. Mechalogodrom has a separate mechanism-and-limit profile.
 [Scope, exclusions and snapshot provenance](./docs/alife/README.md) explain why this external-entry
 catalog differs from the 155-entry scoring matrix below.
 
@@ -882,11 +889,13 @@ fixed-family results, not independent validation.
 
 ## License & legal
 
-**Owned by 0thernes — © 2026 0thernes. Non-commercial research & play license.**
+**Copyright © 2026 Alexander Stephen Donahue (GitHub: 0thernes), an independent researcher. Non-commercial research & play license.**
+No company or other legal entity holds these rights. The "LLC" wording in [LICENSE](./LICENSE) line 3 and
+the "Corp" author field in `package.json` are known errors, listed in [ERRATA.md](./ERRATA.md).
 The repository's original authored work is licensed as stated below; its research novelty is bounded
 to the documented integration and workflow claims, not a field-first claim. **Study it, research it,
 play with it, build on it** — you may view, run, clone, modify, and share it for any **non-commercial**
-purpose. Just two rules: (1) **don't claim it as your own** — keep the © 0thernes
+purpose. Just two rules: (1) **don't claim it as your own** — keep the copyright
 notices and credit the author; and (2) **no profit / commercial use** without the
 Author's prior written permission. See [LICENSE](./LICENSE). Commercial licensing:
 0_0@0thernes.art.

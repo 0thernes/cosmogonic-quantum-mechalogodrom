@@ -123,8 +123,8 @@ commit exists.
   machine-readable falsifiable research program (phases P0–P8).
 - `2026-06-21-NHSI-HONESTY-AUDIT.md` — retired verified wired-vs-claimed
   scorecard.
-- `2026-06-21-NHSI-MANIFESTO-0THERNES-CORP.md` — retired 0thernes
-  Corp NHSI vision.
+- `2026-06-21-NHSI-MANIFESTO-0THERNES-CORP.md` — retired NHSI vision draft (the "Corp" in its
+  file name names no formed company).
 
 ## Rule
 

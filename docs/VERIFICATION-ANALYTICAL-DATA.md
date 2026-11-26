@@ -102,7 +102,7 @@ numeric input sequence and does not rewind the shared world.
 | Apex composite mind                           | `~10,081` weights                                                                                                                                                                                      | `src/sim/super-mind.ts`                                                                                                                                                                    | prose (NOT auto-synced)     |
 | Legacy spine                                  | `~1,444` params                                                                                                                                                                                        | `src/sim/super-mind.ts` / ADR-0008                                                                                                                                                         | prose (NOT auto-synced)     |
 
-### Latest local receipt (Windows, 2026-07-14, Bun 1.3.14)
+### Historical local receipt (Windows, 2026-07-14, Bun 1.3.14; predates the canonical test count in the table above)
 
 <!-- cqm-sync:local-measurement:start -->
 

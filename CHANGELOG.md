@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Claim documents corrected to match the 2026-11-26 statement audit**
+  ([audit log](https://github.com/0thernes/0thernes-research-archive/blob/main/docs/reviews/2026-11-26-statement-audit.md)).
+  Added `CLAIMS.md`, `LIMITATIONS.md` and `ERRATA.md`. The README now describes the A-Life PDF as a
+  40-page single-rater source-review catalog of 150 external entries, not a formal verification or
+  runtime validation, and states that the repository has no formal-methods code. Sentience and
+  "digital biologics" phrasing in the README is replaced by "simulated organisms", "simulated agent
+  lineages" and "consciousness-proxy module". The README and docs name the individual author,
+  Alexander Stephen Donahue, as copyright holder and drop the "Corp" entity wording; the remaining
+  entity wording in `LICENSE` and `package.json` is recorded in `ERRATA.md`. The NHSI program name in
+  `docs/PHILOSOPHY-2026-06-26.md` now carries a no-capability note, and the 2026-07-14 local test
+  receipt is labelled historical.
+
 ### Fixed
 
 - Raised the transitive DOMPurify override and lockfile to the patched 3.4.17 release, clearing the

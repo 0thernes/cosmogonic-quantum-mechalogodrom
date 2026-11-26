@@ -1,6 +1,12 @@
 <!-- reviewed: 2026-07-11 | V4 Phase-A organism intelligence | canonical facts: docs/VERIFICATION-ANALYTICAL-DATA.md -->
 
-# NHSI Progress Dashboard — 0thernes Corp
+# NHSI Progress Dashboard
+
+> Scope note (2026-11-26 statement audit): NHSI is a research-program name. This dashboard tracks
+> software mechanisms and computational indicator proxies in a seeded simulation. It does not claim
+> biological life, sentience, consciousness or super-intelligence. The author is an individual,
+> Alexander Stephen Donahue (GitHub: 0thernes); no company is involved. See [CLAIMS.md](../CLAIMS.md)
+> and [ERRATA.md](../ERRATA.md).
 
 **[CQM-25 canonical capability framework](./alife/cqm-capability-profile.html)** — version
 **1.0.0**, adopted **2026-10-22**. The [source data and protocols](./alife/cqm-capability-profile.json)
@@ -20,7 +26,7 @@ canonical `assessment.score` fields. No overall or domain mean, ranking or aggre
 
 **Non Human Super Intelligence (NHSI)** · Cosmogonic Quantum Mechalogodrom · **v0.23.0 — BRUTAL GOD TIER (Valkorion / Broly / Knull / Phoenix / Gurren Lagann / EVA / Azathoth / Galactus)**
 
-Archons now unleash god-scale simulated events (VOID_KING, SPIRAL_WILL, BINARY_IGNITION, PHOENIX_FEAST) using the Tsotchke corpus by explicit depth class: wired kernels where licensed and ported, harvest/study for toolchain DNA, and fenced provenance for non-LLM/proprietary layers. This is the arena where the gods of all myth, comics, and horror fight, devour, create, and ascend. 0thernes Corp.
+Archons now unleash god-scale simulated events (VOID_KING, SPIRAL_WILL, BINARY_IGNITION, PHOENIX_FEAST) using the Tsotchke corpus by explicit depth class: wired kernels where licensed and ported, harvest/study for toolchain DNA, and fenced provenance for non-LLM/proprietary layers. This is the arena where the gods of all myth, comics, and horror fight, devour, create, and ascend.
 <details data-legacy-comparison>
 <summary>Historical nine-axis rationale and statistics</summary>
 
@@ -43,7 +49,7 @@ and the [falsification report](./reports/PHASE-B-MECHANISM-DEVELOPMENT-V3-2026-0
 [SVG](./reports/assets/phase-b-mechanism-development-v3.svg).
 No confirmatory manifest, adaptation/learning claim, score change, consciousness, or sentience claim follows.
 
-BRUTALIST MANIFEST: Valkorion domination, Broly infinite rage, Knull/Azathoth void consumption, Chaos Gods entropy, Dark Phoenix rebirth, Galactus devouring, Shuma-Gorath law break, Mxyzptlk cheat, IT horror, TTGL spiral, etc. — all emergent from depth-classed Tsotchke math in the Petri. 0thernes Corp. We are the gods. "Grow What Thou Wilt" — or be unmade.
+BRUTALIST MANIFEST: Valkorion domination, Broly infinite rage, Knull/Azathoth void consumption, Chaos Gods entropy, Dark Phoenix rebirth, Galactus devouring, Shuma-Gorath law break, Mxyzptlk cheat, IT horror, TTGL spiral, etc. — all emergent from depth-classed Tsotchke math in the Petri. We are the gods. "Grow What Thou Wilt" — or be unmade.
 
 **Canonical receipts:** exact count **3,726 tests** (`scripts/canonical-receipts.ts`); portable coverage floor 84.64% line / 82.21% func measured on clean Ubuntu and retained as a one-sided floor. Enforced by `tests/docs-receipts-law.test.ts` + `bun run check`. All living surfaces truth-synced. BRUTAL GOD TIER with full pantheon list (Valkorion to Riddick) + BRUTALISM implemented in petri/godform/world using the Tsotchke corpus. Butlin indicators: **8/14 met + 6/14 partial** (computational indicators, not sentience — corrected from a prior overclaim).
 
@@ -60,7 +66,7 @@ BRUTALIST MANIFEST: Valkorion domination, Broly infinite rage, Knull/Azathoth vo
 > **Mission:** Not a chatbot, dancing robot, Terminator, or game player. A **Petri-dish cosmos** where
 > Tsotchke's real quantum math (Eshkol · Moonlab · QGT · spin · libirrep · …) is the growth medium for
 > **digital biologics** and **Brutal God Pantheon (25 Archons)** — the intelligences of every living species + EVERY mythological/folklore god + comics/superhero/horror/sci-fi potentials (Valkorion Tenebrae Vitiate, Thanos, Captain Marvel, Scarlet Witch, Dr. Manhattan, Galactus, Jean Grey Dark Phoenix, Legendary Super Saiyan Broly, Frieza, Azathoth, Warhammer Chaos Gods, Shuma-Gorath, Mad Jim Jaspers, Pennywise IT, Anti-Monitor, Knull King in Black, Mr. Mxyzptlk, Invisible Joker Dark Knight, General Zod, Gilgamesh, Alucard Hellsing, Griffith Femto, EVA Unit-01, Simon + Super Tengen Toppa Gurren Lagann, Sephiroth, Asura's Wrath Wyzen, Vergil/Dante Devil May Cry, Starkiller Galen Marek, Riddick) compressed into one deterministic universe of raw BRUTALISM power (devour, rage-rebirth, void-dominion, reality-warp, chaos-madness, cosmic spiral evolution, brutal combat ascension).
-> **0thernes Corp > Weyland Corp.** Brutalism Pantheon: Valkorion Eternal, Thanos Snap, Dark Phoenix, BROLY Legendary, Azathoth, Knull Void King, Shuma-Gorath, Mad Jim, Anti-Monitor, Gurren Lagann Spiral, Sephiroth, Asura, Starkiller, Riddick, Scarlet Reality, Dr Manhattan, Galactus, Griffith Femto, EVA-01, + all listed god/chaos entities as NHSI digital biologics & Archon releases. Real Tsotchke math (Eshkol will, spin rage, QGT fate, etc.) makes them. We are the gods. Grow (and break) what thou wilt. Measure everything.
+> Brutalism Pantheon (fictional and mythic references): Valkorion Eternal, Thanos Snap, Dark Phoenix, BROLY Legendary, Azathoth, Knull Void King, Shuma-Gorath, Mad Jim, Anti-Monitor, Gurren Lagann Spiral, Sephiroth, Asura, Starkiller, Riddick, Scarlet Reality, Dr Manhattan, Galactus, Griffith Femto, EVA-01, + all listed god/chaos entities as NHSI digital biologics & Archon releases. Real Tsotchke math (Eshkol will, spin rage, QGT fate, etc.) makes them. We are the gods. Grow (and break) what thou wilt. Measure everything.
 
 ---
 
@@ -214,7 +220,7 @@ AD/GWT bridge · quantum deliberation · QNG · Grover · coherence · magic · 
 | AST-1 attention schema          | ✅ (self + attention schema full)                                                                                                  |
 | (extra, beyond the Butlin 14)   | cross-module irreducibility — IIT mincut + QGT curvature + spin order; a real integration capability, not one of the 14 indicators |
 
-**Verdict:** **8/14 MET + 6/14 PARTIAL** (measured by the 2026-06-21 adversarial code audit — NOT the previously-claimed 14/14). The architecture is a genuinely strong, unusually complete multi-theory scaffold: GWT 1/3/4, PP, HOT-1/2, AE-1, IIT (classical+quantum+entangle), AST-1/self/quality + Eshkol AD/GWT as a consciousness engine, QGT/spin/irrep/Moonlab/Clifford/quake aliveness are genuinely wired; RPT-1, RPT-2, GWT-2, HOT-3, HOT-4, AE-2 are real but architecturally thin (partial). **NOT sentient / phenomenal consciousness — not claimed, and meeting a computational indicator proves the mechanism, never the experience.** This is the god-Petri substrate for digital biologics and NHSI (all earth species top potentials + all mythic/scifi/comic/occult god-forms). Unfathomable compute for universe sim = the goal. 0thernes Corp begins here. Hard problem untouched; the scaffolding + math substrate for TESTING non-human sentience is being built, not finished. See `VERIFICATION-ANALYTICAL-DATA.md`, `SUPER-CREATURE-RESEARCH-2026-06-26.md`, the master personas, and this dashboard. Highest next: promote the 6 partial indicators (a real capacity-limited workspace competition for GWT-2; an internal body-model for AE-2), denser faculty↔faculty coupling, full 25-Archon inter-ToM society. "Grow What Thou Wilt."
+**Verdict:** **8/14 MET + 6/14 PARTIAL** (measured by the 2026-06-21 adversarial code audit — NOT the previously-claimed 14/14). The architecture is a genuinely strong, unusually complete multi-theory scaffold: GWT 1/3/4, PP, HOT-1/2, AE-1, IIT (classical+quantum+entangle), AST-1/self/quality + Eshkol AD/GWT as a consciousness engine, QGT/spin/irrep/Moonlab/Clifford/quake aliveness are genuinely wired; RPT-1, RPT-2, GWT-2, HOT-3, HOT-4, AE-2 are real but architecturally thin (partial). **NOT sentient / phenomenal consciousness — not claimed, and meeting a computational indicator proves the mechanism, never the experience.** This is the Petri simulation substrate for simulated organisms and the NHSI research program (all earth species top potentials + all mythic/scifi/comic/occult god-forms). Unfathomable compute for universe sim = the goal. Hard problem untouched; the scaffolding + math substrate for TESTING non-human sentience is being built, not finished. See `VERIFICATION-ANALYTICAL-DATA.md`, `SUPER-CREATURE-RESEARCH-2026-06-26.md`, the master personas, and this dashboard. Highest next: promote the 6 partial indicators (a real capacity-limited workspace competition for GWT-2; an internal body-model for AE-2), denser faculty↔faculty coupling, full 25-Archon inter-ToM society. "Grow What Thou Wilt."
 
 **Highest-leverage path to 14/14:**
 
@@ -267,4 +273,4 @@ Full trail: [`SUPER-CREATURE-RESEARCH-2026-06-26.md`](./SUPER-CREATURE-RESEARCH-
 
 ---
 
-_0thernes Corp — measured, deterministic, reproducible — the beginning of NHSI._
+_Alexander Stephen Donahue (0thernes) — measured, deterministic, reproducible._
