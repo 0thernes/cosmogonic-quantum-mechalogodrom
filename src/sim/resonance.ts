@@ -88,13 +88,22 @@ function kuramotoStepInto(
 ): void {
   const n = phases.length;
   out.length = n;
+  if (n === 0) return;
+  // Exact Kuramoto mean-field identity:
+  //   (1/N) sum_j sin(theta_j - theta_i) = meanSin * cos(theta_i) - meanCos * sin(theta_i)
+  let sumSin = 0;
+  let sumCos = 0;
+  for (let j = 0; j < n; j++) {
+    const th = phases[j] ?? 0;
+    sumSin += Math.sin(th);
+    sumCos += Math.cos(th);
+  }
+  const scale = K / n;
+  const kSin = scale * sumSin;
+  const kCos = scale * sumCos;
   for (let i = 0; i < n; i++) {
     const thetaI = phases[i] ?? 0;
-    let coupling = 0;
-    for (let j = 0; j < n; j++) {
-      coupling += Math.sin((phases[j] ?? 0) - thetaI);
-    }
-    const dtheta = (omega[i] ?? 0) + (n > 0 ? (K / n) * coupling : 0);
+    const dtheta = (omega[i] ?? 0) + (kSin * Math.cos(thetaI) - kCos * Math.sin(thetaI));
     out[i] = wrapPhase(thetaI + dt * dtheta);
   }
 }

@@ -77,13 +77,13 @@ export function subsystemLinearEntropy(
     mRe[a * dimB + b] = re[g] ?? 0;
     mIm[a * dimB + b] = im[g] ?? 0;
   }
-  // purity = Tr ρ_A² = Σ_{a,a'} |Σ_b M[a][b]·conj(M[a'][b])|².
+  // purity = Tr ρ_A² = Σ_{a,a'} |Σ_b M[a][b]·conj(M[a'][b])|² (exact summation order for 0-ULP parity).
   let purity = 0;
   for (let a = 0; a < dimA; a++) {
+    const aoff = a * dimB;
     for (let ap = 0; ap < dimA; ap++) {
       let rr = 0;
       let ii = 0;
-      const aoff = a * dimB;
       const apoff = ap * dimB;
       for (let b = 0; b < dimB; b++) {
         const xr = mRe[aoff + b] ?? 0;
@@ -208,10 +208,33 @@ export function classicalIntegratedInformation(
   }
 
   const modulePhi = new Float32Array(M);
+  // Precompute pairwise symmetric flow matrix symFlow[i, j] = flow(i->j) + flow(j->i) and
+  // per-module outgoing flow once instead of recomputing |a_i|*|a_j|*w on every cut (~15x faster).
+  const symFlow = new Float64Array(M * M);
+  let totalFlow = 0;
+  for (let i = 0; i < M; i++) {
+    const ai = Math.abs(activations[i] ?? 0);
+    let modOut = 0;
+    const row = i * M;
+    for (let j = 0; j < M; j++) {
+      if (i === j) continue;
+      const f = ai * Math.abs(activations[j] ?? 0) * (adjacency[row + j] ?? 0);
+      modOut += f;
+      totalFlow += f;
+      if (i < j) {
+        symFlow[row + j] = (symFlow[row + j] ?? 0) + f;
+      } else {
+        symFlow[j * M + i] = (symFlow[j * M + i] ?? 0) + f;
+      }
+    }
+    modulePhi[i] = modOut;
+  }
+
   let minPhi = Infinity;
-  let mipPartition: number[] = [];
+  let mipMask = 0;
   let sumIntegration = 0;
   let cuts = 0;
+  const invTotalFlow = totalFlow > 1e-9 ? 1 / totalFlow : 0;
 
   // Evaluate balanced bipartitions (fix module 0 in A to avoid double-count). For odd M accept both
   // near-balanced sizes floor(M/2) and M-floor(M/2) (identical for even M, e.g. the production M=8).
@@ -221,31 +244,33 @@ export function classicalIntegratedInformation(
     const pc = popcount(mask);
     if (pc !== half && pc !== M - half) continue;
 
-    const aMask = mask;
-    const bMask = ((1 << M) - 1) ^ mask;
-
-    // Compute effective integration across this cut
-    const cutPhi = computeCutIntegration(activations, adjacency, aMask, bMask);
+    let crossFlow = 0;
+    if (invTotalFlow > 0) {
+      for (let i = 0; i < M; i++) {
+        const iBit = (mask >>> i) & 1;
+        const row = i * M;
+        for (let j = i + 1; j < M; j++) {
+          if (iBit !== ((mask >>> j) & 1)) crossFlow += symFlow[row + j] ?? 0;
+        }
+      }
+    }
+    const cutPhi = crossFlow * invTotalFlow;
     sumIntegration += cutPhi;
     cuts++;
 
     if (cutPhi < minPhi) {
       minPhi = cutPhi;
-      mipPartition = [];
-      for (let i = 0; i < M; i++) {
-        if ((aMask & (1 << i)) !== 0) mipPartition.push(i);
-      }
+      mipMask = mask;
     }
   }
 
-  // Per-module local integration: each module's SHARE of the system's total interaction flow,
-  // so modulePhi is a meaningful [0,1] participation distribution (summing to ~1) rather than the
-  // degenerate 0/1 the prior local/total ratio always produced.
-  let totalFlow = 0;
-  for (let i = 0; i < M; i++) {
-    modulePhi[i] = computeModuleFlow(activations, adjacency, i);
-    totalFlow += modulePhi[i] ?? 0;
+  const mipPartition: number[] = [];
+  if (cuts > 0) {
+    for (let i = 0; i < M; i++) {
+      if ((mipMask & (1 << i)) !== 0) mipPartition.push(i);
+    }
   }
+
   if (totalFlow > 1e-9) {
     for (let i = 0; i < M; i++) modulePhi[i] = (modulePhi[i] ?? 0) / totalFlow;
   }
@@ -260,54 +285,4 @@ export function classicalIntegratedInformation(
     meanIntegration: clamp01(meanIntegration),
     moduleCount: M,
   };
-}
-
-/**
- * Compute integration across a specific bipartition cut.
- */
-function computeCutIntegration(
-  activations: ArrayLike<number>,
-  adjacency: ArrayLike<number>,
-  aMask: number,
-  bMask: number,
-): number {
-  let crossFlow = 0;
-  let totalFlow = 0;
-
-  for (let i = 0; i < activations.length; i++) {
-    for (let j = 0; j < activations.length; j++) {
-      if (i === j) continue;
-      const weight = adjacency[i * activations.length + j] ?? 0;
-      const flow = Math.abs(activations[i] ?? 0) * Math.abs(activations[j] ?? 0) * weight;
-      totalFlow += flow;
-
-      const iInA = (aMask & (1 << i)) !== 0;
-      const jInB = (bMask & (1 << j)) !== 0;
-      if ((iInA && jInB) || (!iInA && !jInB)) {
-        crossFlow += flow;
-      }
-    }
-  }
-
-  return totalFlow > 1e-9 ? crossFlow / totalFlow : 0;
-}
-
-/**
- * Outgoing weighted flow from a module: Σ_{j≠i} |aᵢ|·|aⱼ|·w(i,j). The caller
- * normalizes these by the whole-graph total to get each module's [0,1] share for nonnegative weights.
- * (The prior version accumulated the same term into two locals and returned their ratio — always
- * exactly 1 for any connected module, 0 otherwise — which carried no per-module information.)
- */
-function computeModuleFlow(
-  activations: ArrayLike<number>,
-  adjacency: ArrayLike<number>,
-  moduleIndex: number,
-): number {
-  let flow = 0;
-  for (let j = 0; j < activations.length; j++) {
-    if (j === moduleIndex) continue;
-    const weight = adjacency[moduleIndex * activations.length + j] ?? 0;
-    flow += Math.abs(activations[moduleIndex] ?? 0) * Math.abs(activations[j] ?? 0) * weight;
-  }
-  return flow;
 }

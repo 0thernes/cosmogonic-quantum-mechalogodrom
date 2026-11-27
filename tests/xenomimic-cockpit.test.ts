@@ -154,9 +154,9 @@ describe('GATE-XENOMIMIC-REACTIVE: the swarm reads weather, waste, and streams t
     expect(world).toContain('private launchXenomimic(): number');
   });
 
-  test('World couples the swarm to per-weather agitation and local metabolic waste', () => {
+  test('World couples the swarm to per-weather agitation and domain-mean metabolic waste', () => {
     expect(world).toContain('XENO_WEATHER_AGITATION');
-    expect(world).toContain('this.wasteEcology.regrowBoost(camPos.x, camPos.z)');
+    expect(world).toContain('this.wasteEcology.meanRegrowBoost()');
     expect(world).toContain('weatherAgit');
   });
 

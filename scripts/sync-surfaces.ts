@@ -417,6 +417,32 @@ function main(): void {
     }
   }
 
+  // Keep VERSION and CITATION.cff synchronized with package.json version (Build Standard v1.2.0 A08).
+  for (const [verFile, transform] of [
+    ['VERSION', () => `${VERSION}\n`],
+    [
+      'CITATION.cff',
+      (raw: string) =>
+        raw.replace(/^version:\s*"?[0-9]+\.[0-9]+\.[0-9]+"?/m, `version: "${VERSION}"`),
+    ],
+    [
+      'repo.yaml',
+      (raw: string) => raw.replace(/^(  version:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/m, `$1${VERSION}$2`),
+    ],
+  ] as const) {
+    try {
+      const raw = readFileSync(verFile, 'utf8');
+      const next = transform(raw);
+      if (next !== raw) {
+        drift.push(verFile);
+        if (!checkOnly) writeFileSync(verFile, next, 'utf8');
+        changed++;
+      }
+    } catch {
+      // Optional surface
+    }
+  }
+
   if (checkOnly) {
     if (changed > 0) {
       console.error(`sync-surfaces --check: ${changed} surface(s) drifted from source of truth:`);

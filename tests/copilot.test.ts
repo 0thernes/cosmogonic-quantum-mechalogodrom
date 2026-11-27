@@ -112,12 +112,16 @@ describe('redactSecrets — credential redaction in surfaced errors (RISK-10)', 
     expect(out).toContain('[redacted-key]');
   });
 
-  test('redacts GitHub and Cerebras tokens, including inside tool output (#302)', () => {
+  test('redacts GitHub, Cerebras, AWS, Slack, GitLab, and npm tokens, including inside tool output (#302)', () => {
     for (const tok of [
       'ghp_AbCdEf0123456789xyz',
       'gho_AbCdEf0123456789xyz',
       'github_pat_11AbCdEf0123456789_xyz',
       'csk-AbCdEf0123456789',
+      'AKIA' + 'IOSFODNN7EXAMPLE',
+      'xoxb-' + '123456789012-123456789012-AbCdEfGhIjKlMnOpQrStUvWx',
+      'glpat-' + 'AbCdEf0123456789xyz_',
+      'npm_' + 'AbCdEf0123456789xyz0123456789abcdef',
     ]) {
       expect(redactSecrets(`token ${tok} leaked`)).not.toContain(tok);
       expect(fenceUntrusted('read_file', `KEY=${tok}`)).not.toContain(tok);

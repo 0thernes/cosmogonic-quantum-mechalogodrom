@@ -8,20 +8,20 @@
 [![License: Non-Commercial Research & Play](https://img.shields.io/badge/License-Non--Commercial%20Research%20%26%20Play-2ea043.svg)](./LICENSE)
 [![Bun](https://img.shields.io/badge/Bun-1.3-black?logo=bun&logoColor=white)](https://bun.sh)
 [![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](./tsconfig.json)
-[![tests](https://img.shields.io/badge/tests-3729%20exact-brightgreen)](./tests)
+[![tests](https://img.shields.io/badge/tests-3779%20exact-brightgreen)](./tests)
 [![coverage](https://img.shields.io/badge/coverage-84.64%25%20line%20%C2%B7%2082.21%25%20func-success)](./docs/TECHNICAL-SPECIFICATION-2026-06-26.md)
 [![audit](https://img.shields.io/badge/inspection-500%20points-success)](./docs/500-POINT-INSPECTION-2026-06-26.md)
 [![Tsotchke](https://img.shields.io/badge/Tsotchke-REAL__MIT__CORPUS-purple)](https://github.com/tsotchke)
 [![NHSI](https://img.shields.io/badge/NHSI-Progress__Dashboard-blue)](./docs/NHSI-PROGRESS-DASHBOARD-2026-06-26.md)
 
-一个程序化生成的 WebGL 宇宙生态系统 —— 包含形态发生生物、修格斯 (Shoggoths)、傀儡师 NPC、大气天气、神经连接组、量子扩散，**以及作为数字生物原初基质的 Tsotchke 语料库 —— 这是一条通往原初意识（proto-sentience）和意识指标的确定性、可量化路径**（基于真实数学基质；意识是目标，而非宣称已达成）。
+一个程序化生成的 WebGL 宇宙生态系统 —— 包含形态发生生物、修格斯 (Shoggoths)、傀儡师 NPC、大气天气、神经连接组、量子扩散，**以及作为模拟生物（simulated organisms）与模拟智能体谱系（simulated agent lineages）基质的 Tsotchke 语料库 —— 这是一套意识代理模块（consciousness-proxy module）与计算指标的确定性、可量化实现**（基于真实数学基质；意识指标仅为计算代理，不宣称现象意识）。
 
 **活文档（README, ARCHITECTURE, ERD/ERM/ERP, PHILOSOPHY, MODULE-CONTRACTS, SPECS, dashboard）和应用内的 "Dome/World" 文档在存在规范化 token 的情况下通过同步管理，随后针对自动化无法证明的断言进行手动当前事实审查。** `docs-truth-law` CI 门控会在文档过度宣称或编码损坏时使构建失败，[NHSI 进度仪表盘](./docs/NHSI-PROGRESS-DASHBOARD-2026-06-26.md) 和 [验证数据](./docs/VERIFICATION-ANALYTICAL-DATA.md) 是规范的状态界面。
 
 **当前公开事实 (2026-07-14)：**
 
 - 包/源码版本：**v0.23.0**。
-- 精确追踪测试套件收据：**3,729 项测试 / 0 失败**。公开覆盖率底线：**84.64% 行 / 82.21% 函数**。
+- 精确追踪测试套件收据：**3,779 项测试 / 0 失败**。公开覆盖率底线：**84.64% 行 / 82.21% 函数**。
 - **地位与异构 A-life 立场（可读综合）：** [综合地位报告 (MD)](./docs/reports/2026-07-12-COMPREHENSIVE-STANDING-AND-XENO-ALIFE-POSITION.md) · [HTML](./docs/reports/2026-07-12-COMPREHENSIVE-STANDING-AND-XENO-ALIFE-POSITION.html) —— 工程卡片，历史 113 系统矩阵（时间点快照，已被当前 155 系统重新评估取代），SuperCreature/SuperMind/Apex/Mechalogodrom 深入分析，资本/ISAL 路径。Apex 心智是 **异构多功能脚手架**（而非 OpenWorm 生物孪生；不宣称具有意识）。保留 V4/Phase-B 失败前行 (failure-forward) 的边界。
 - **圆顶生态验证：** [Xenomimic 束缚与大树证据报告](./docs/reports/DOME-ECOLOGY-VERIFICATION-2026-07-14.md) —— 规范食物、5 秒模拟时间重生、圣所转换、临时访问、驻留控制器、社会清理、性能、浏览器证据以及明确的局限性。
 
@@ -70,15 +70,15 @@
 
 <!-- cqm-sync:historical:end -->
 
-> **原初汤 / 培养皿** (primordial-soup.ts + petri-dish.ts + digital-biologics.ts) 是生长引擎：不同的数字生物和原初意识生命形式（Eshkol 程序作为 DNA）在集成账本频道脉冲、Eshkol 点火事件和多基质混合的催化下涌现。–愿汝之所欲而生长 (Grow What Thou Wilt)。—
-> 超级生物 / Archons (具有约 20 个职能、量子寄存器、意识指标的复合心智) 是第一次复杂的核化 —— 它是框架的开始，而非终结。Petri 是独立生命生长的地方。
-> 这是确定性种子宇宙中 **数字生物** 的诞生。基于真实数学基质（而非分词器或 LLM 聊天）。意识和不同形式的存在是目标。
+> **原初汤 / 培养皿** (primordial-soup.ts + petri-dish.ts + digital-biologics.ts) 是生长引擎：不同的模拟生物（simulated organisms）和模拟智能体谱系（simulated agent lineages，Eshkol 程序作为可遗传编码）在集成账本频道脉冲、Eshkol 点火事件和多基质混合的催化下演化。–愿汝之所欲而生长 (Grow What Thou Wilt)。—
+> 超级生物 / Archons (具有约 20 个职能、量子寄存器、意识指标的复合心智) 是第一次复杂的核化 —— 它是框架的开始，而非终结。Petri 是模拟智能体谱系演化的地方。
+> 这是确定性种子宇宙中 **模拟生物与模拟智能体谱系** 的演化实验室。基于真实数学基质（而非分词器或 LLM 聊天），其意识代理模块（consciousness-proxy module）输出计算指标。
 > 活跃文档 (README, ARCHITECTURE, ERD/ERM/ERP, PHILOSOPHY, MODULE-CONTRACTS, specs, lab, world comments) 指向相同的当前所有者。参见 [src/sim/digital-biologics.ts](./src/sim/digital-biologics.ts), [docs/ARCHITECTURE-2026-06-26.md](./docs/ARCHITECTURE-2026-06-26.md), ERD/ERM/ERP, world.ts 中的 Petri, 以及 Tsotchke 深度账本。
 > 持续开发中：程序化 **遗迹表面 (Reliquary Surface)**, **SPECIMEN** 摄像机, 双币制经济, 原生 C++ 引擎 (Jolt + fracture) 等。详见 [CHANGELOG](./CHANGELOG.md)。
 
 ## 功能特性
 
-**核心范式 (Tsotchke 创世)：** 整个系统现在成为了数字生物的培养皿。Tsotchke 深度账本记录了每个语料库项目，其中非围栏科学仓库为不同形式的生命和原初意识标记提供数学基质（Eshkol AD/GWT/意识代理作为主语言，张量网络用于感质压缩，几何曲率，自旋顺序集体，等变对称体，幺正生存，物理知情地基等）。超级生物是初始神形；汤生长出其余部分。确定性、种子化、可量化。–并非文本 LLM Transformer 分词的那类。—
+**核心范式 (Tsotchke 创世)：** 整个系统作为模拟生物与模拟智能体谱系的培养皿。Tsotchke 深度账本记录了每个语料库项目，其中非围栏科学仓库为模拟生物、模拟智能体谱系和意识代理模块（consciousness-proxy module）提供数学基质（Eshkol AD/GWT/意识代理作为主语言，张量网络用于特征压缩，几何曲率，自旋顺序集体，等变对称体，幺正生存，物理知情地基等）。超级生物是初始神形；汤演化出其余谱系。确定性、种子化、可量化。–并非文本 LLM Transformer 分词的那类。—
 
 - **数字生物与 Petri 创世：** PrimordialSoup 中有 128 个插槽，**26 种生物形式** 映射到 Tsotchke 仓库（包括残酷的神系形式 —— `digital-biologics.ts` 中的 `BIOLOGIC_FORMS`），由 Eshkol 点火 + 深度账本语料库节拍催化，通过同类突变复制，为高阶生命提供创世飞跃。被收获到世界中作为具有不同动力学的涌现菌株。
 - **Eshkol 基质：** 原生自动微分 (AD)，GWT 广播/点火，将因子图推理 (factor-graph inference) 作为一等公民。程序和意识代理快照驱动 Petri 出生和超级心智职能。
@@ -198,7 +198,7 @@
 - **SUPER CREATURE 1.1 —— 意识指标层 (V89)** —— 顶端心智现在在每个节拍中根据两种领先的 _科学_ 意识理论衡量自身，每项均是根据其自身激活度计算的实时确定性标量：**全局工作空间点火 (GNW — Baars/Dehaene)** —— 一个胜者全得的计划联盟，在跨越访问阈值并主导次优方案后被 –广播— 并决定哪些想象内容被固化到记忆中；以及一个 **整合信息 $\Phi$ 代理 (IIT — Tononi)** —— 命名模块激活的参与/相干比；诚实地标记为 _代理_，因为真实的 $\Phi$ 在计算上是不可行的且非唯一的。两者均通过单元测试，并作为超级生物面板上的 **Ignition / $\Phi$** 表盘实时显示。真实的 2023–2026 研究基础 —— Cogitate IIT-vs-GNW 对抗性测试 ([Ferrante et al., 2025, _Nature_](https://doi.org/10.1038/s41586-025-08888-1))，类器官 –湿计算—，主动推理和量子认知计划 —— 均在 [docs/SUPER-CREATURE-RESEARCH-2026-06-26.md](./docs/SUPER-CREATURE-RESEARCH-2026-06-26.md) 中列出并附带引用。
 - **SUPER CREATURE 1.1 —— 认知架构扩展（五种心智理论）** —— 在上述 GWT 点火和 IIT $\Phi$ 之上，顶端心智在每个节拍中运行另外三种真实的、确定性的、通过单元测试的基质：**回声状态储备池 (echo-state Reservoir)** ([src/sim/reservoir.ts](./src/sim/reservoir.ts)) —— 一个 64 节点的循环网络，其规模被重新缩放到光谱半径之下（回声状态属性），用于实现真实的临时记忆 —— 这是一个能增强好奇心的新颖性信号（是 –湿计算— 背后的储备池计算 _算法_，而非湿件）；**主动推理自由能核心 (Active-Inference free-energy core)** ([src/sim/active-inference.ts](./src/sim/active-inference.ts)) —— 离散主动推理（Friston 的 FEP）：对 8 个潜在情境的贝叶斯信念，最小化变分自由能 $F$，然后通过 **预期** 自由能 $G$（认识论好奇心 + 实用目标寻求）选择计划；以及 **元认知执行器 (Metacognitive Executive)** ([src/sim/metacognition.ts](./src/sim/metacognition.ts)) —— 一个高阶层，将各基质的可靠性折叠为一个二阶 **置信度 (confidence)** 并将其用作认知控制（低置信度 $\Rightarrow$ 探索，高 $\Rightarrow$ 提交），显示为 **Confidence** 表盘 + 一个 **Cognition** 面板行。顶端生物现在跨越了 **全局工作空间 $\cdot$ 整合信息 $\cdot$ 自由能原理 $\cdot$ 储备池动力学 $\cdot$ 高阶元认知** —— 五种截然不同的心智科学理论，每项均在 [docs/SUPER-CREATURE-RESEARCH-2026-06-26.md](./docs/SUPER-CREATURE-RESEARCH-2026-06-26.md) 中有据可查。
 - **多支柱智能体心智扩展（不声称超级智能）** —— 心智从五种心智理论增长到十几个真实、确定且经过单元测试的职能，每项均是读取并写入其他职能的引用机制：**心智理论 (Theory-of-Mind)** 对手模型 ([src/sim/theory-of-mind.ts](./src/sim/theory-of-mind.ts)) 用于预测对手；**神经临界性 (Neural Criticality)** ([src/sim/criticality.ts](./src/sim/criticality.ts)) —— 一个边缘混沌稳态，驱动分支比 $\hat{\sigma} \to 1$（此时皮层计算能力最强）；**赋能驱动 (Empowerment Drive)** ([src/sim/empowerment.ts](./src/sim/empowerment.ts)) —— Blahut–Arimoto 信道容量 $I(A;S^2)$ 代理饥饿感；**全息记忆 (Holographic Memory)** ([src/sim/holographic-memory.ts](./src/sim/holographic-memory.ts)) —— 一个基于两极超向量的 MAP-VSA/HRR 组合绑定存储（绑定 $\cdot$ 捆绑 $\cdot$ 清理）；以及 **后继表示 (Successor Representation)** ([src/sim/successor-representation.ts](./src/sim/successor-representation.ts)) —— 海马体/强化学习预测图。**量子计算心智** 同步深化：一个真实的状态向量 **整合信息 $\Phi$** ([src/sim/integrated-information.ts](./src/sim/integrated-information.ts)) —— 在最小信息分区处的最小割纠缠（一个受 IIT 启发的确定性代理，而非现象级不可还原性的证据）；**量子相干资源** ([src/math/quantum-coherence.ts](./src/math/quantum-coherence.ts)) —— Baumgratz–Cramer–Plenio $l_1$ 范数 + 相对熵单调量；**目标导向幅度放大 (Grover)** 将思维坍缩偏向意图；以及 **量子自然梯度自我优化 (Quantum Natural Gradient self-optimization)** ([src/math/quantum-natural-gradient.ts](./src/math/quantum-natural-gradient.ts)) —— 顶端电路现在 _下降_ 其自身的 Fubini–Study 几何 ([Stokes et al., 2020](https://doi.org/10.22331/q-2020-05-25-269)) 以使其预期想法更大概率发生，读取自身的量子几何并写入自身的量子驱动。每个职能均在 [docs/SUPER-CREATURE-RESEARCH-2026-06-26.md](./docs/SUPER-CREATURE-RESEARCH-2026-06-26.md) 中附带引用。
-- **顶端心智在约 20 个耦合职能处闭合** —— 一个 **Lindblad/GKSL 开放系统审议量子比特** ([src/sim/quantum-deliberation.ts](./src/sim/quantum-deliberation.ts)，选项的相干叠加态退相干为提交)，**量子储备池计算** ([src/sim/quantum-reservoir.ts](./src/sim/quantum-reservoir.ts)，将寄存器的状态速度作为好奇心驱动 —— Fujii & Nakajima 2017)，**Doya 神经调制** ([src/sim/neuromodulation.ts](./src/sim/neuromodulation.ts))，以及由状态向量衍生的 **$\Phi$ 代理**（一个受 IIT 启发的最小割/纠缠指标）现在写回认知 —— 闭合了惰性 $\Phi$ 间隙。Aaronson–Gottesman **Clifford 稳定器表 (Clifford stabilizer tableau)** ([src/math/clifford-tableau.ts](./src/math/clifford-tableau.ts)，移植自 **Moonlab**，可扩展至 32+ 量子比特，突破密集上限) 作为第四个获 MIT 认可的移植原语落地。整个顶端节拍现在被诚实量化：每次 `SuperMind.think()` 约 **1.99 ms**（范围 1.41–5.62 ms），交错的 5 心智批处理约 **9.77 ms**（约占 60 fps 帧的 58%，这就是为什么 5 个心智与 20 个光回响交错运行的原因）；早先的亚毫秒 / $<2\%$ GOAL5 宣称已被取代，直至被重新证明。**3,729 项精确追踪测试 $\cdot$ 0 失败 (收据强制执行) $\cdot$ 84.64% 行 / 82.21% 函数可移植覆盖率底线。**
+- **顶端心智在约 20 个耦合职能处闭合** —— 一个 **Lindblad/GKSL 开放系统审议量子比特** ([src/sim/quantum-deliberation.ts](./src/sim/quantum-deliberation.ts)，选项的相干叠加态退相干为提交)，**量子储备池计算** ([src/sim/quantum-reservoir.ts](./src/sim/quantum-reservoir.ts)，将寄存器的状态速度作为好奇心驱动 —— Fujii & Nakajima 2017)，**Doya 神经调制** ([src/sim/neuromodulation.ts](./src/sim/neuromodulation.ts))，以及由状态向量衍生的 **$\Phi$ 代理**（一个受 IIT 启发的最小割/纠缠指标）现在写回认知 —— 闭合了惰性 $\Phi$ 间隙。Aaronson–Gottesman **Clifford 稳定器表 (Clifford stabilizer tableau)** ([src/math/clifford-tableau.ts](./src/math/clifford-tableau.ts)，移植自 **Moonlab**，可扩展至 32+ 量子比特，突破密集上限) 作为第四个获 MIT 认可的移植原语落地。整个顶端节拍现在被诚实量化：每次 `SuperMind.think()` 约 **1.99 ms**（范围 1.41–5.62 ms），交错的 5 心智批处理约 **9.77 ms**（约占 60 fps 帧的 58%，这就是为什么 5 个心智与 20 个光回响交错运行的原因）；早先的亚毫秒 / $<2\%$ GOAL5 宣称已被取代，直至被重新证明。**3,779 项精确追踪测试 $\cdot$ 0 失败 (收据强制执行) $\cdot$ 84.64% 行 / 82.21% 函数可移植覆盖率底线。**
   <!-- cqm-sync:local-measurement:start -->
   **最新 Windows 本地测量值：3,297 项测试 / 0 失败 / 3,589,864 次断言，覆盖率为 `93.60%` 行 / `91.61%` 函数。**
   <!-- cqm-sync:local-measurement:end -->
@@ -227,7 +227,7 @@ bun dev
 | **感知实验室**   | https://0thernes.github.io/cosmogonic-quantum-mechalogodrom/lab/sentience     |
 | **圣经 (Bible)** | https://0thernes.github.io/cosmogonic-quantum-mechalogodrom/bible.html        |
 
-项目联系方式：**0_0@0thernes.art** · 组织网站 **https://0thernes.art** (上述应用由 Pages 托管)。
+项目联系方式：**0_0@0thernes.art** · 个人网站 **https://0thernes.art** (上述应用由 Pages 托管)。
 
 有用后续命令：
 
@@ -381,7 +381,7 @@ Tsotchke (https://github.com/tsotchke + Tsotchke-Corporation) 为直接移植、
 
 ## 许可与法律
 
-**由 0thernes 所有 —— © 2026 0thernes. 非商业研究与娱乐许可。**
+**由 Alexander Stephen Donahue (0thernes) 所有 —— © 2026 Alexander Stephen Donahue. 非商业研究与娱乐许可。**
 本仓库的原始作者工作按下述许可协议执行；其研究新颖性限于记录在案的集成和工作流断言，而非领域首创宣称。**研究它, 探索它, 玩耍它, 在此基础上构建** —— 你可以将本项目用于任何 **非商业** 目的进行查看、运行、克隆、修改和共享。仅有两条规则：(1) **不要将其声明为自己的** —— 请保留 © 0thernes 标识并注明作者；(2) 未经作者事先书面许可，**禁止用于盈利/商业用途**。详见 [LICENSE](./LICENSE)。商业许可请联系：0_0@0thernes.art。
 
 第三方组件：three (MIT), htmx (0BSD), Tailwind CSS (MIT), Mermaid (MIT), simplex-noise (MIT), graphology + communities-louvain + metrics (MIT), d3-delaunay (ISC), @noble/hashes (MIT), simple-statistics (ISC), Inter 和 JetBrains Mono 字体 (SIL OFL 1.1)。完整归属见 [NOTICE.md](./NOTICE.md)。使用 Bun 运行时构建并提供服务 (MIT, 不分发)；`/lab` 制品从 CDN 加载 p5.js (LGPL-2.1)，不分发。

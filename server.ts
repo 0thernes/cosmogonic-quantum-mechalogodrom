@@ -472,11 +472,18 @@ function svgAssetFromPath(pathname: string, prefix: string): BunFile | null {
   if (
     rel.length === 0 ||
     rel.includes('\\') ||
-    rel.split('/').some((part) => part.length === 0 || part === '..')
+    rel.includes('\0') ||
+    rel.split('/').some((part) => part.length === 0 || part === '..' || part === '.')
   ) {
     return null;
   }
-  return Bun.file(new URL(rel, REPORT_ASSETS_ROOT));
+  try {
+    const url = new URL(rel, REPORT_ASSETS_ROOT);
+    if (!url.href.startsWith(REPORT_ASSETS_ROOT.href)) return null;
+    return Bun.file(url);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -523,7 +530,9 @@ export function docsFileFromPath(pathname: string): { file: BunFile; type: strin
   ) {
     return null;
   }
-  const type = DOCS_FILE_TYPES[rel.slice(rel.lastIndexOf('.') + 1).toLowerCase()];
+  const dot = rel.lastIndexOf('.');
+  if (dot <= 0) return null;
+  const type = DOCS_FILE_TYPES[rel.slice(dot + 1).toLowerCase()];
   if (!type) return null;
   try {
     const url = new URL(rel, DOCS_ROOT);

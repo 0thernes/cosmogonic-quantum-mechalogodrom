@@ -19,6 +19,7 @@ import {
 import { mountPerfHud } from './ui/perf-hud';
 import type { PerfHudWorldMetrics } from './ui/perf-hud';
 import { PerformanceMonitor } from './core/perf-monitor';
+import { getZigKernelReceipt } from './math/zig-bridge';
 import { MemoryStore } from './memory/store';
 import { AuditTrail } from './logging/audit';
 import { createLogger } from './logging/logger';
@@ -56,7 +57,8 @@ const developmentDiagnostics =
 
 /** Shell layout before WebGL boot — panels must paint in final positions on first frame. */
 function initAppShell(): void {
-  initUiColumns();
+  const disposeColumns = initUiColumns();
+  mainLifecycle.signal.addEventListener('abort', disposeColumns, { once: true });
   mountAlgoPickerShell();
   initCenterHud();
   syncBottomDockHeight();
@@ -471,10 +473,14 @@ async function boot(): Promise<void> {
   // Stage 1: a tiny render-layer perf chip — live FPS + locked-full quality + tier switch.
   // Render-only ⇒ determinism-safe; headless-safe (no-op without a DOM).
   const perfHud = mountPerfHud(quality.tier);
+  mainLifecycle.signal.addEventListener('abort', () => perfHud.dispose(), { once: true });
   const perfMonitor = new PerformanceMonitor(120, 1000);
+  const sharedMemoryAvailable = canShareSocialField(globalThis);
   let socialPrev = { offloaded: 0, local: 0 };
   let fpsEma = 60;
   let perfFrame = 0;
+  let lastDrawCalls = 0;
+  let lastTriangles = 0;
   let automaticFramesEnabled = true;
   // rAF-timestamp delta; world.step clamps to 50ms so tab-switch gaps are safe. dt floored at 0.
   let last = performance.now();
@@ -494,6 +500,10 @@ async function boot(): Promise<void> {
     if (!forceDeterministic) world?.setComputeCadence(governor.computeCadence());
     perfMonitor.recordFrame();
     world?.step(dt);
+    if (engine) {
+      lastDrawCalls = engine.renderer.info.render.calls;
+      lastTriangles = engine.renderer.info.render.triangles;
+    }
     if (perfProbe && engine) {
       perfProbe.frameDone(engine.renderer);
       engine.renderer.info.reset();
@@ -530,6 +540,7 @@ async function boot(): Promise<void> {
       const recent = offloaded + (social.local - socialPrev.local);
       socialPrev = { offloaded: social.offloaded, local: social.local };
       const socialCoreStats = socialScanPool?.stats();
+      const zigReceipt = getZigKernelReceipt();
       perfHud.update({
         // Shown only while the social field runs (above 2,000 organisms).
         social:
@@ -547,6 +558,25 @@ async function boot(): Promise<void> {
         heapMb: metrics.memoryMB,
         tier: quality.tier,
         world: worldMetrics,
+        gpu: engine
+          ? {
+              drawCalls: lastDrawCalls,
+              triangles: lastTriangles,
+              geometries: engine.renderer.info.memory.geometries,
+              textures: engine.renderer.info.memory.textures,
+              programs: engine.renderer.info.programs?.length ?? 0,
+              dpr: engine.renderer.getPixelRatio(),
+            }
+          : undefined,
+        runtime: {
+          wasmCompiler: zigReceipt.compilerVersion,
+          wasmKernels: zigReceipt.exports.length,
+          wasmReady: zigReceipt.ready,
+          sharedMemory: socialCoreStats?.shared ?? sharedMemoryAvailable,
+          wildMode: world?.isWildMode() ?? !forceDeterministic,
+          heapLimitMb: metrics.memoryLimitMB,
+          peakMs: metrics.maxFrameTime,
+        },
       });
     }
   }

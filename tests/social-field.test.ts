@@ -585,8 +585,8 @@ class FakeSharedWorker implements SocialWorkerLike {
         if (claimed) {
           scanSocialRange(b.field, job.params, job.from, job.to);
           if (last) scribble();
-          Atomics.store(b.control, job.range, sharedWord(job.ticket, SHARED_DONE));
           Atomics.add(b.control, b.control.length - 1, 1);
+          Atomics.store(b.control, job.range, sharedWord(job.ticket, SHARED_DONE));
         }
         Atomics.add(c.progress, c.core, 1);
       },
@@ -703,6 +703,8 @@ describe('shared-memory protocol (core side)', () => {
     );
     const short = { ...f, kin: new Int32Array(sab(4 * 99)) };
     expect(isSocialSharedJob({ ...ok, bind: { field: short, control } })).toBe(false);
+    const wrongType = { ...f, kin: new Float32Array(sab(4 * 100)) as unknown as Int32Array };
+    expect(isSocialSharedJob({ ...ok, bind: { field: wrongType, control } })).toBe(false);
     const progress = new Int32Array(sab(8));
     expect(isSocialSharedInit({ kind: 'shared-init', core: 1, progress })).toBe(true);
     expect(isSocialSharedInit({ kind: 'shared-init', core: 2, progress })).toBe(false);

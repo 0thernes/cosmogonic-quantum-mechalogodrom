@@ -669,6 +669,12 @@ export function redactSecrets(s: string): string {
       .replace(/\b(?:gsk_|hf_|nvapi-|AIza|xai-|csk-)[A-Za-z0-9_-]{8,}/g, '[redacted-key]')
       // GitHub tokens: classic/OAuth/user/server/refresh (gh[pousr]_) and fine-grained (github_pat_) (#302).
       .replace(/\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{8,}/g, '[redacted-key]')
+      // AWS access keys, Slack/GitLab/npm tokens
+      .replace(/\bAKIA[0-9A-Z]{16}\b/g, '[redacted-key]')
+      .replace(
+        /\b(?:xox[baprs]-[A-Za-z0-9-]{8,}|glpat-[A-Za-z0-9_-]{8,}|npm_[A-Za-z0-9]{12,})/g,
+        '[redacted-key]',
+      )
   );
 }
 
@@ -732,7 +738,12 @@ async function runLoop(
         // Forensic trail of what the (untrusted) model invoked through the sandbox (RISK-06): the
         // tool + ok-status + arg keys, never the (potentially large) output body.
         log.info(`tool ${call.function.name} ok=${result.ok}`, { args: Object.keys(args) });
-        steps.push({ tool: call.function.name, args, ok: result.ok, output }); // raw output → UI
+        steps.push({
+          tool: call.function.name,
+          args,
+          ok: result.ok,
+          output: redactSecrets(output),
+        }); // redacted output → UI
         messages.push({
           role: 'tool',
           tool_call_id: call.id,

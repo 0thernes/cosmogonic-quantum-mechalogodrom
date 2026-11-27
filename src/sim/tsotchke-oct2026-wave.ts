@@ -34,6 +34,8 @@
 
 import {
   getZigKernelReceipt,
+  zigCatalyticProg5X7Stream,
+  zigCatalyticXorArenaFold,
   zigEshkolCyclotomic8Mul,
   zigEshkolDbspDeltaGemm,
   zigEshkolTaylorDiff,
@@ -848,8 +850,12 @@ export function evaluateSbnnMinsrStep(
   diagShift = 1e-2,
   learningRate = 0.05,
 ): ZigSbnnMinsrReport {
-  const c = Math.max(-2, Math.min(2, coherence));
-  const e = Math.max(0, Math.min(2, entropy));
+  const safeC = Number.isFinite(coherence) ? coherence : 0.85;
+  const safeE = Number.isFinite(entropy) ? entropy : 0.2;
+  const safeShift = Number.isFinite(diagShift) && diagShift > 0 ? diagShift : 1e-2;
+  const safeLr = Number.isFinite(learningRate) && learningRate >= 0 ? learningRate : 0.05;
+  const c = Math.max(-2, Math.min(2, safeC));
+  const e = Math.max(0, Math.min(2, safeE));
   const grads = new Float64Array([
     0.4 * c,
     -0.2 * e,
@@ -869,7 +875,7 @@ export function evaluateSbnnMinsrStep(
     0.15 * (c - e),
   ]);
   const energies = new Float64Array([-1.8 * c, -1.1 * (1 + e * 0.2), -2.1 * c, -1.45]);
-  return zigSbnnMinsrStep(grads, energies, 4, 4, diagShift, learningRate);
+  return zigSbnnMinsrStep(grads, energies, 4, 4, safeShift, safeLr);
 }
 
 export type PqConsensusRoundMetrics = PqConsensusReport;
@@ -895,6 +901,8 @@ export interface TsotchkeOct2026Telemetry {
   readonly eshkolCyclotomicNorm: bigint;
   readonly libirrepBdgMzmCount: number;
   readonly sbnnMinsrUpdateNorm: number;
+  readonly catalyticMomentF7: bigint;
+  readonly catalyticRestored: boolean;
   readonly qrngChaosWordHex: string;
   readonly zigWasmReady: boolean;
   readonly publicRepoCount: number;
@@ -911,13 +919,17 @@ export function stepOct2026WaveSubstrates(
   entropy: number,
   activeAgents: number,
 ): TsotchkeOct2026Telemetry {
+  const safeTick = Number.isFinite(tick) ? Math.max(0, Math.trunc(tick)) : 0;
+  const safeCoherence = Number.isFinite(coherence) ? Math.max(0, Math.min(1, coherence)) : 0.5;
+  const safeEntropy = Number.isFinite(entropy) ? Math.max(0, Math.min(1, entropy)) : 0.2;
+  const safeAgents = Number.isFinite(activeAgents) ? Math.max(4, Math.trunc(activeAgents)) : 4;
   const env = encodeRosetteWireEnvelope(
-    (tick & 0xffff) ^ 0x2026,
-    `tick=${tick};coh=${coherence.toFixed(4)};ent=${entropy.toFixed(4)}`,
+    (safeTick & 0xffff) ^ 0x2026,
+    `tick=${safeTick};coh=${safeCoherence.toFixed(4)};ent=${safeEntropy.toFixed(4)}`,
   );
-  const schemeId: PqSignatureSchemeId = ((tick >>> 3) % 3) as PqSignatureSchemeId;
-  const pq = evaluatePqConsensusRound(Math.max(4, activeAgents), schemeId, 8);
-  const phase = (tick * 0.03125) % (2 * Math.PI);
+  const schemeId: PqSignatureSchemeId = ((safeTick >>> 3) % 3) as PqSignatureSchemeId;
+  const pq = evaluatePqConsensusRound(safeAgents, schemeId, 8);
+  const phase = (safeTick * 0.03125) % (2 * Math.PI);
   const geo = refineGeometricSimplex(
     0,
     0,
@@ -926,31 +938,45 @@ export function stepOct2026WaveSubstrates(
     Math.cos(phase + 1.0471975511965976),
     Math.sin(phase + 1.0471975511965976),
   );
-  const bondDim = Math.max(4, Math.min(32, Math.round(coherence * 32)));
+  const bondDim = Math.max(4, Math.min(32, Math.round(safeCoherence * 32)));
   // Audit #170: bondDim was passed as DEPTH and 32 as χ, so the gate always passed. Fixed depth 6,
   // coherence-derived χ.
-  const bonsai = evaluateBonsaiFidelity(12, 6, bondDim, Math.max(1e-4, entropy * 0.02));
-  const moonlab = evaluateMoonlabIsingAnnealer(coherence, entropy, 2);
-  const qwzMass = coherence >= entropy ? -1.0 : 1.0;
+  const bonsai = evaluateBonsaiFidelity(12, 6, bondDim, Math.max(1e-4, safeEntropy * 0.02));
+  const moonlab = evaluateMoonlabIsingAnnealer(safeCoherence, safeEntropy, 2);
+  const qwzMass = safeCoherence >= safeEntropy ? -1.0 : 1.0;
   const qwzChern = evaluateMoonlabQwzChernInsulator(qwzMass, 10);
   const qgtl = evaluateQgtlGeometricSuppression(
-    Math.max(0.1, Math.min(Math.PI - 0.1, coherence * Math.PI * 0.5)),
+    Math.max(0.1, Math.min(Math.PI - 0.1, safeCoherence * Math.PI * 0.5)),
     phase,
     0.04,
   );
   const eshkol = evaluateEshkolTaylorCalculus(
-    coherence,
-    entropy,
+    safeCoherence,
+    safeEntropy,
     phase * 0.25,
     1.618033988749895,
     0.25,
   );
-  const dbsp = evaluateEshkolDbspDeltaStream(coherence, entropy);
+  const dbsp = evaluateEshkolDbspDeltaStream(safeCoherence, safeEntropy);
   const cyc = evaluateEshkolCyclotomic8CliffordT([2n, 1n, 0n, 1n], [1n, 1n, -1n, 0n]);
-  const bdg = evaluateLibirrepBdgSkyrmionMzm(12, coherence >= 0.5 ? 1 : -1, -3.0, 4.0, 1.0);
-  const minsr = evaluateSbnnMinsrStep(coherence, entropy, 1e-2, 0.05);
+  const bdg = evaluateLibirrepBdgSkyrmionMzm(12, safeCoherence >= 0.5 ? 1 : -1, -3.0, 4.0, 1.0);
+  const minsr = evaluateSbnnMinsrStep(safeCoherence, safeEntropy, 1e-2, 0.05);
+  const catFreqs = new Int32Array([
+    Math.max(1, Math.round(safeCoherence * 10)),
+    Math.max(1, Math.round(safeEntropy * 10)),
+    Math.max(1, (activeAgents | 0) & 15),
+  ]);
+  const catStream = zigCatalyticProg5X7Stream(catFreqs, 1000003n);
+  const catTau = new Uint32Array([
+    (safeTick >>> 0) ^ 0xdeadbeef,
+    Math.round(safeCoherence * 65535) >>> 0,
+    Math.round(safeEntropy * 65535) >>> 0,
+    (activeAgents | 0) >>> 0,
+  ]);
+  const catWork = new Uint32Array([0x13579bdf, 0x2468ace0, 0xfedcba98, 0x76543210]);
+  const catArena = zigCatalyticXorArenaFold(catTau, catWork);
   // Note: pass wild = false by default inside stepOct2026WaveSubstrates so seeded tests stay reproducible
-  const qrng = evaluateQrngQuantumChaosStream(tick, false);
+  const qrng = evaluateQrngQuantumChaosStream(safeTick, false);
   const zigReceipt = getZigKernelReceipt();
 
   return {
@@ -972,6 +998,8 @@ export function stepOct2026WaveSubstrates(
     eshkolCyclotomicNorm: cyc.exactFieldNorm,
     libirrepBdgMzmCount: bdg.mzmCount,
     sbnnMinsrUpdateNorm: minsr.updateNorm,
+    catalyticMomentF7: catStream.momentModP,
+    catalyticRestored: catStream.allCatalyticRestored && catArena.restored,
     qrngChaosWordHex: qrng.wordHex,
     zigWasmReady: zigReceipt.ready,
     publicRepoCount: TSOTCHKE_OCT2026_PUBLIC_REPO_COUNT,

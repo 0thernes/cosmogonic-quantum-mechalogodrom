@@ -1524,7 +1524,9 @@
           })(handles[i]);
         }
         document.addEventListener('keydown', function (e) {
-          if (e.key !== 'Escape') return;
+          if (e.key !== 'Escape' || e.defaultPrevented) return;
+          if (document.querySelector('[role="dialog"]:not([hidden]):not(.hidden):not(.closed)'))
+            return;
           var open = document.querySelectorAll('.sheet.open');
           for (var j = 0; j < open.length; j++) setOpen(open[j], false);
         });

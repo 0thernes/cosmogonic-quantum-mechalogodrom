@@ -1,0 +1,74 @@
+version: 'v0.4'
+release_version: '0.23.0'
+
+project:
+  name: 'Cosmogonic Quantum Mechalogodrom — Discrete Algebraic, Catalytic, and Determinism Invariants'
+  description: >-
+    Zero-Mathlib Lean 4.35.0 formalization of discrete algebraic, catalytic,
+    numerical-stencil, and parallel-partition invariants underlying CQM v0.23.0:
+    bitwise XOR workspace folding, GF(2^8) Frobenius linearity and reversible
+    byte-pair shear restoration, 5-access Pascal-row shear loop prog5_x7 over Int,
+    exact Z[zeta_8] cyclotomic ring laws and multiplicative field norm,
+    9-point Karl Sims Gray-Scott Laplacian zero-sum/bounds/fixed point,
+    ADR 0019 disjoint worker range partition determinism, and ecology/clamp
+    conservation and DAG acyclicity. Does NOT formalize Three.js/WebGL rendering,
+    JavaScript JIT floating-point rounding, or phenomenal consciousness.
+  authors:
+    - name: 'Alexander Stephen Donahue'
+      orcid: '0009-0006-8168-9648'
+      email: '0_0@0thernes.art'
+      affiliation: 'Independent Researcher, Spokane, WA, USA'
+  responsible_maintainers:
+    - name: 'Alexander Stephen Donahue'
+      github: '0thernes'
+      orcid: '0009-0006-8168-9648'
+      email: '0_0@0thernes.art'
+  license: 'LicenseRef-Cosmogonic-Non-Commercial'
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - 'propext'
+    - 'Classical.choice'
+    - 'Quot.sound'
+  main_results:
+    - declaration: 'Cqm.Solution.c1_bitvec_xor_cancel'
+      file: 'lean/Solution.lean'
+      sorry_count: 0
+    - declaration: 'Cqm.Solution.c2_catalytic_xor_list_restore'
+      file: 'lean/Solution.lean'
+      sorry_count: 0
+    - declaration: 'Cqm.Solution.c3_catalytic_mod_shear_restore'
+      file: 'lean/Solution.lean'
+      sorry_count: 0
+    - declaration: 'Cqm.Solution.c4_gf256_frobenius_linear'
+      file: 'lean/Solution.lean'
+      sorry_count: 0
+    - declaration: 'Cqm.Solution.c5_gf256_shear_extract_and_restore'
+      file: 'lean/Solution.lean'
+      sorry_count: 0
+    - declaration: 'Cqm.Solution.c6_prog5_x7_exact_and_clean'
+      file: 'lean/Solution.lean'
+      sorry_count: 0
+    - declaration: 'Cqm.Solution.c7_cyc8_ring_and_root'
+      file: 'lean/Solution.lean'
+      sorry_count: 0
+    - declaration: 'Cqm.Solution.c8_cyc8_norm_multiplicative'
+      file: 'lean/Solution.lean'
+      sorry_count: 0
+    - declaration: 'Cqm.Solution.c9_gray_scott_invariants'
+      file: 'lean/Solution.lean'
+      sorry_count: 0
+    - declaration: 'Cqm.Solution.c10_social_field_partition_determinism'
+      file: 'lean/Solution.lean'
+      sorry_count: 0
+    - declaration: 'Cqm.Solution.c11_ecology_and_clamp_invariants'
+      file: 'lean/Solution.lean'
+      sorry_count: 0
+    - declaration: 'Cqm.Solution.prove_all_cqm_invariants'
+      file: 'lean/Solution.lean'
+      sorry_count: 0
+    - declaration: 'Cqm.NonVacuity.nonvac_all_cqm_hypotheses'
+      file: 'lean/Cqm/NonVacuity.lean'
+      sorry_count: 0

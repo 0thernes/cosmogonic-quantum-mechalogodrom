@@ -8,8 +8,8 @@ release; deltas in [CHANGELOG.md](../CHANGELOG.md).
 
 | Verdict | Count |
 | ------- | ----- |
-| ✅ PASS | 486   |
-| 🟡 WARN | 14    |
+| ✅ PASS | 485   |
+| 🟡 WARN | 15    |
 | ❌ FAIL | 0     |
 
 Provenance: [MODULE-CONTRACTS-2026-06-26.md](./MODULE-CONTRACTS-2026-06-26.md) · [COMPLEXITY-2026-06-26.md](./COMPLEXITY-2026-06-26.md)
@@ -44,7 +44,7 @@ Provenance: [MODULE-CONTRACTS-2026-06-26.md](./MODULE-CONTRACTS-2026-06-26.md) �
 | 24  | Agent / copilot fence   | 20   | 0    | Fenced LLM repos                                                                     |
 | 25  | Living docs hygiene     | 20   | 0    | No archive forks                                                                     |
 
-**WARN themes (14):** native engine not fully in-loop; observatory size; coupling mean still low regime;
+**WARN themes (15):** native engine not fully in-loop; observatory size; coupling mean still low regime;
 external peer validation thin. See [NHSI-PROGRESS-DASHBOARD](./NHSI-PROGRESS-DASHBOARD-2026-06-26.md).
 
 **Regenerate detail:** prior 500-line checklist in git history pre-2026-07-06 compress pass.

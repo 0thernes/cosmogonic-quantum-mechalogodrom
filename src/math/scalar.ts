@@ -14,14 +14,14 @@ export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-/** Clamp `v` into `[lo, hi]`. O(1). */
+/** Clamp `v` into `[lo, hi]`. Non-finite `NaN` maps safely to `lo`. O(1). */
 export function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
+  return v > lo ? (v < hi ? v : hi) : lo;
 }
 
-/** Clamp `v` into `[0, 1]`. O(1). */
+/** Clamp `v` into `[0, 1]`. Non-finite `NaN` maps safely to `0`. O(1). */
 export function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
+  return v > 0 ? (v < 1 ? v : 1) : 0;
 }
 
 /** Squared distance; avoids sqrt for threshold compares (legacy `d2`). O(1). */
@@ -60,7 +60,7 @@ type SentienceTier = (typeof SENTIENCE_TIERS)[number];
  * the band is `floor(v · tiers)` capped at the top tier, so 0 → DORMANT and 1 → TRANSCENDENT.
  */
 export function sentienceTier(value: number): SentienceTier {
-  const v = value <= 0 ? 0 : value >= 1 ? 1 : value;
+  const v = value > 0 ? (value < 1 ? value : 1) : 0;
   const i = Math.min(SENTIENCE_TIERS.length - 1, Math.floor(v * SENTIENCE_TIERS.length));
   return SENTIENCE_TIERS[i] ?? 'DORMANT';
 }

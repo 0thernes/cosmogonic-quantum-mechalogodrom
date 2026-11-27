@@ -132,6 +132,7 @@ export class WasteEcology {
   private readonly baseMat: THREE.MeshStandardMaterial;
   private readonly scene: THREE.Scene;
   private strideCursor = 0;
+  private meanFertilizer = 0;
   private contactX = 99999;
   private contactZ = 99999;
   private contactS = 0;
@@ -174,6 +175,11 @@ export class WasteEcology {
   regrowBoost(x: number, z: number): number {
     const f = this.fertilizerAt(x, z);
     return 0.72 + f * 1.45;
+  }
+
+  /** Camera-independent domain-mean flora regrow multiplier (determinism-safe sim input). */
+  meanRegrowBoost(): number {
+    return 0.72 + this.meanFertilizer * 1.45;
   }
 
   deposit(x: number, z: number, amount: number): void {
@@ -229,6 +235,9 @@ export class WasteEcology {
     // longer skipped, so gas genuinely spreads into clean neighbours.
     const prev = this.gasPrev;
     prev.set(this.gas);
+    const wasteDecay = Math.exp(-0.055 * h);
+    const gasDecay = Math.exp(-0.12 * h);
+    let fertSum = 0;
     for (let i = 0; i < cells; i++) {
       let w = this.waste[i] ?? 0;
       let g = prev[i] ?? 0;
@@ -255,12 +264,15 @@ export class WasteEcology {
       }
       const gMean = gSum / gc;
       g = g * 0.82 + gMean * 0.18;
-      w *= Math.exp(-0.055 * h);
-      g *= Math.exp(-0.12 * h);
+      w *= wasteDecay;
+      g *= gasDecay;
+      const gClamped = g < 0 ? 0 : g > 1 ? 1 : g;
       this.waste[i] = w;
-      this.gas[i] = g < 0 ? 0 : g > 1 ? 1 : g;
+      this.gas[i] = gClamped;
+      const cellFert = w * 0.75 + gClamped * 0.35;
+      fertSum += cellFert < 0 ? 0 : cellFert > 1 ? 1 : cellFert;
 
-      const density = w * 0.7 + g * 0.45;
+      const density = w * 0.7 + gClamped * 0.45;
       if (
         density > 0.48 &&
         this.constructs.length < MAX_CONSTRUCTS &&
@@ -269,6 +281,7 @@ export class WasteEcology {
         this.trySpawn(i);
       }
     }
+    this.meanFertilizer = cells > 0 ? fertSum / cells : 0;
 
     // Grow / adapt / thrash constructs.
     for (let c = this.constructs.length - 1; c >= 0; c--) {

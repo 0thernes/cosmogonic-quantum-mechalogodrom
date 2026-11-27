@@ -255,7 +255,8 @@ describe('persistent dock controls (owner-critical)', () => {
     ]) {
       expect(panel).toContain(key);
     }
-    expect(world).toContain('const mindSnap = this.superMinds[i]?.snapshot?.() ?? null');
-    expect(world).toContain('confidence: mindSnap?.metacog?.confidence ?? 0');
+    expect(world).toContain('this.superMinds[0]?.snapshot?.() ?? null');
+    expect(world).toContain('this.superMinds[i]?.archonSummary?.() ?? null');
+    expect(world).toContain('confidence: summary?.confidence ?? 0');
   });
 });

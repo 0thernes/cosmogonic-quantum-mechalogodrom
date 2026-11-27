@@ -165,19 +165,64 @@ bool writeBMP(const std::string& path, int w, int h, const std::vector<uint8_t>&
       row[static_cast<size_t>(x) * 3 + 2] = rgba[src + 0]; // R
     }
     f.write(reinterpret_cast<const char*>(row.data()), static_cast<std::streamsize>(row.size()));
+    if (!f.good()) return false;
   }
-  return true;
+  f.flush();
+  return f.good();
 }
 
-void setCommonUniforms(GLuint prog, int fbw, int fbh, float t) {
+struct UniformLocs {
+  GLint uResolution = -1;
+  GLint uTime = -1;
+  GLint uCamPos = -1;
+  GLint uCamTarget = -1;
+  GLint uFov = -1;
+  GLint uBass = -1;
+  GLint uHero = -1;
+  GLint uNumBodies = -1;
+  GLint uBodyPosScale = -1;
+  GLint uBodyQuat = -1;
+  GLint uBodyMeta = -1;
+
+  void cache(GLuint prog) {
+    uResolution = glGetUniformLocation(prog, "uResolution");
+    uTime = glGetUniformLocation(prog, "uTime");
+    uCamPos = glGetUniformLocation(prog, "uCamPos");
+    uCamTarget = glGetUniformLocation(prog, "uCamTarget");
+    uFov = glGetUniformLocation(prog, "uFov");
+    uBass = glGetUniformLocation(prog, "uBass");
+    uHero = glGetUniformLocation(prog, "uHero");
+    uNumBodies = glGetUniformLocation(prog, "uNumBodies");
+    uBodyPosScale = glGetUniformLocation(prog, "uBodyPosScale");
+    uBodyQuat = glGetUniformLocation(prog, "uBodyQuat");
+    uBodyMeta = glGetUniformLocation(prog, "uBodyMeta");
+  }
+};
+
+UniformLocs gLocs;
+
+int parseIntOr(const char* str, int fallback) {
+  if (!str || *str == '\0') return fallback;
+  char* end = nullptr;
+  long v = std::strtol(str, &end, 10);
+  if (end == str || v < -2147483647L || v > 2147483647L) return fallback;
+  return static_cast<int>(v);
+}
+
+const char* safeGlString(GLenum name) {
+  const GLubyte* s = glGetString(name);
+  return s ? reinterpret_cast<const char*>(s) : "(null)";
+}
+
+void setCommonUniforms(int fbw, int fbh, float t) {
   glm::vec3 eye = gCam.eye();
-  glUniform2f(glGetUniformLocation(prog, "uResolution"), float(fbw), float(fbh));
-  glUniform1f(glGetUniformLocation(prog, "uTime"), t);
-  glUniform3f(glGetUniformLocation(prog, "uCamPos"), eye.x, eye.y, eye.z);
-  glUniform3f(glGetUniformLocation(prog, "uCamTarget"), gCam.target.x, gCam.target.y, gCam.target.z);
-  glUniform1f(glGetUniformLocation(prog, "uFov"), glm::radians(48.0f));
-  glUniform1f(glGetUniformLocation(prog, "uBass"), 0.0f);
-  glUniform1f(glGetUniformLocation(prog, "uHero"), gHero ? 1.0f : 0.0f);
+  glUniform2f(gLocs.uResolution, float(fbw), float(fbh));
+  glUniform1f(gLocs.uTime, t);
+  glUniform3f(gLocs.uCamPos, eye.x, eye.y, eye.z);
+  glUniform3f(gLocs.uCamTarget, gCam.target.x, gCam.target.y, gCam.target.z);
+  glUniform1f(gLocs.uFov, glm::radians(48.0f));
+  glUniform1f(gLocs.uBass, 0.0f);
+  glUniform1f(gLocs.uHero, gHero ? 1.0f : 0.0f);
 
   // Upload the LIVE rigid-body transforms — this is what makes the specimens move: each frame's
   // solver state (position+radius, orientation quaternion, type+hue) goes straight to the marcher.
@@ -194,11 +239,11 @@ void setCommonUniforms(GLuint prog, int fbw, int fbh, float t) {
     quat[i * 4 + 2] = b.orient.z; quat[i * 4 + 3] = b.orient.w;
     meta[i * 4 + 0] = static_cast<float>(b.type); meta[i * 4 + 1] = b.hue;
   }
-  glUniform1i(glGetUniformLocation(prog, "uNumBodies"), n);
+  glUniform1i(gLocs.uNumBodies, n);
   if (n > 0) {
-    glUniform4fv(glGetUniformLocation(prog, "uBodyPosScale"), n, posScale);
-    glUniform4fv(glGetUniformLocation(prog, "uBodyQuat"), n, quat);
-    glUniform4fv(glGetUniformLocation(prog, "uBodyMeta"), n, meta);
+    glUniform4fv(gLocs.uBodyPosScale, n, posScale);
+    glUniform4fv(gLocs.uBodyQuat, n, quat);
+    glUniform4fv(gLocs.uBodyMeta, n, meta);
   }
 }
 
@@ -219,7 +264,7 @@ bool renderToBMP(GLuint prog, GLuint vao, int W, int H, float t, const char* pat
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
     glUseProgram(prog);
-    setCommonUniforms(prog, W, H, t);
+    setCommonUniforms(W, H, t);
     glBindVertexArray(vao);
     glDrawArrays(GL_TRIANGLES, 0, 3);
     glFinish();
@@ -251,7 +296,7 @@ int main(int argc, char** argv) {
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
     if (a.rfind("--frames=", 0) == 0) {
-      settleFrames = std::max(0, std::atoi(a.c_str() + 9));
+      settleFrames = std::max(0, parseIntOr(a.c_str() + 9, settleFrames));
     } else if (a.rfind("--shot", 0) == 0) {
       shotMode = true;
       auto eq = a.find('=');
@@ -261,10 +306,8 @@ int main(int argc, char** argv) {
     } else if (a.rfind("--w", 0) == 0) {
       auto x = a.find('x');
       if (x != std::string::npos) {
-        shotW = std::atoi(a.c_str() + 3);
-        shotH = std::atoi(a.c_str() + x + 1);
-        // Reject malformed dims (atoi of garbage -> 0/negative) before they reach the FBO/BMP,
-        // which would otherwise produce an incomplete framebuffer or a zero-size image.
+        shotW = parseIntOr(a.c_str() + 3, 1600);
+        shotH = parseIntOr(a.c_str() + x + 1, 900);
         if (shotW < 1 || shotH < 1 || shotW > 16384 || shotH > 16384) { shotW = 1600; shotH = 900; }
       }
     }
@@ -288,12 +331,13 @@ int main(int argc, char** argv) {
     glfwTerminate();
     return 1;
   }
-  std::printf("GL_VENDOR   : %s\n", reinterpret_cast<const char*>(glGetString(GL_VENDOR)));
-  std::printf("GL_RENDERER : %s\n", reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
-  std::printf("GL_VERSION  : %s\n", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
+  std::printf("GL_VENDOR   : %s\n", safeGlString(GL_VENDOR));
+  std::printf("GL_RENDERER : %s\n", safeGlString(GL_RENDERER));
+  std::printf("GL_VERSION  : %s\n", safeGlString(GL_VERSION));
 
   GLuint prog = buildProgram();
   if (!prog) { glfwTerminate(); return 1; }
+  gLocs.cache(prog);
   GLuint vao = 0;
   glGenVertexArrays(1, &vao);
 
@@ -342,6 +386,7 @@ int main(int argc, char** argv) {
         physAccum -= kFixedSubstep;
         ++steps;
       }
+      if (physAccum > kFixedSubstep * 8.0f) physAccum = kFixedSubstep * 8.0f;
     }
 
     int fbw, fbh;
@@ -354,7 +399,7 @@ int main(int argc, char** argv) {
       glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
       glClear(GL_COLOR_BUFFER_BIT);
       glUseProgram(prog);
-      setCommonUniforms(prog, fbw, fbh, gSpinClock);
+      setCommonUniforms(fbw, fbh, gSpinClock);
       glBindVertexArray(vao);
       glDrawArrays(GL_TRIANGLES, 0, 3);
     }

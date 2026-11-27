@@ -29,7 +29,7 @@
  */
 import * as THREE from 'three';
 import type { Rng } from '../math/rng';
-import { zigGrayScottStepRgbaF32 } from '../math/zig-bridge';
+import { zigGrayScott9PtReactRgbaF32 } from '../math/zig-bridge';
 import type { SimContext, SimState } from '../types';
 import { WEATHERS, type Weather } from './constants';
 
@@ -279,19 +279,19 @@ export class ReactionDiffusionSystem {
     const du = DIFFUSION_U * diffusion;
     const dv = DIFFUSION_V * diffusion;
     const react = REACTION_FLOOR + REACTION_CHAOS_GAIN * Math.min(state.chaos / 2, 3);
-    const invReact = 1 / react;
-    const res = zigGrayScottStepRgbaF32(
+    const res = zigGrayScott9PtReactRgbaF32(
       this.u,
       this.v,
       this.pixels,
       s,
       s,
       steps,
-      du * invReact,
-      dv * invReact,
-      feed * invReact,
-      kill * invReact,
-      DT * react,
+      du,
+      dv,
+      feed,
+      kill,
+      react,
+      DT,
     );
     this.texture.needsUpdate = true;
     return res;

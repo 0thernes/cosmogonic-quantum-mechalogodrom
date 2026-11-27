@@ -237,6 +237,7 @@ export class SuperHunt {
         }
       }
     }
+    if (dt <= 0) return;
     // Eaten organisms re-enter ELSEWHERE (fresh random platform spot).
     while ((this.respawns[this.respawnHead]?.at ?? Infinity) <= t) {
       const r = this.respawns[this.respawnHead++];

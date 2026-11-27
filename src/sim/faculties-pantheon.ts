@@ -278,22 +278,23 @@ function makeProfile(index: number, rng: Rng): FacultyProfile {
   };
 }
 
-/** Mean absolute pairwise coupling over activation vector (0..1). Pure; O(n²). */
+/** Mean absolute pairwise coupling over activation vector (0..1). Pure; exact O(n) identity. */
 export function facultyCouplingDensity(activations: ArrayLike<number>): number {
   const n = activations.length;
   if (n < 2) return 0;
   let mean = 0;
   for (let i = 0; i < n; i++) mean += activations[i] ?? 0;
   mean /= n;
-  let sum = 0;
-  let pairs = 0;
+  // Exact algebraic identity: sum_{i<j} |d_i|*|d_j| = 0.5 * ((sum |d_i|)^2 - sum d_i^2)
+  let absSum = 0;
+  let sqSum = 0;
   for (let i = 0; i < n; i++) {
-    const ai = (activations[i] ?? 0) - mean;
-    for (let j = i + 1; j < n; j++) {
-      sum += Math.abs(ai * ((activations[j] ?? 0) - mean));
-      pairs++;
-    }
+    const ad = Math.abs((activations[i] ?? 0) - mean);
+    absSum += ad;
+    sqSum += ad * ad;
   }
+  const sum = Math.max(0, 0.5 * (absSum * absSum - sqSum));
+  const pairs = (n * (n - 1)) / 2;
   return pairs > 0 ? clamp01(sum / pairs) : 0;
 }
 

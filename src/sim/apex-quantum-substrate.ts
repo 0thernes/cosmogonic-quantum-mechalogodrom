@@ -142,7 +142,7 @@ export class ApexQuantumSubstrate {
     //    Quantum Brain is a first-class behavioural channel, not decoration (owner mandate).
     const s = this.stabilizerQubits;
     const half = s >> 1;
-    const priorEnt = this.beat > 1 && s > 0 ? this.stab.snapshot().entanglementNorm : 0.5;
+    const priorEnt = this.beat > 1 && half > 0 ? this.stab.entanglementEntropy(half) / half : 0.5;
     this.stab.reset();
     const pairs = half < 1 ? 0 : Math.max(1, Math.min(half, Math.round(d * half) || 1));
     for (let i = 0; i < pairs && i + half < s; i++) {

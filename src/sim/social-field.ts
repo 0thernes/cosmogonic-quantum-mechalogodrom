@@ -17,6 +17,8 @@
  * Pure leaf module: typed arrays and numbers only; no three.js, no rng, no clock.
  */
 
+import { zigSocialScanRange } from '../math/zig-bridge';
+
 /** Result slots per organism for the three nearest neighbours. */
 export const SOCIAL_NEAREST = 3;
 
@@ -156,6 +158,54 @@ export function scanSocialRange(
   to: number,
 ): void {
   const dim = gridDim(p);
+  const safeBudget =
+    Number.isFinite(p.budget) && p.budget >= 0
+      ? Math.min(0x7fffffff, Math.floor(p.budget))
+      : 0x7fffffff;
+  if (
+    to - from >= 64 &&
+    f.n > 0 &&
+    dim > 0 &&
+    p.cell > 0 &&
+    Number.isFinite(p.extent) &&
+    zigSocialScanRange(
+      from,
+      to,
+      f.n,
+      dim,
+      p.radius,
+      p.cell,
+      -p.extent,
+      safeBudget,
+      f.px,
+      f.py,
+      f.pz,
+      f.group,
+      f.type,
+      f.energy,
+      f.alive,
+      f.hostile,
+      f.shelter,
+      f.cellStart,
+      f.cellItems,
+      f.near,
+      f.nearD2,
+      f.kin,
+      f.kinD2,
+      f.sameType,
+      f.sameTypeD2,
+      f.fedKin,
+      f.fedKinEnergy,
+      f.count,
+      f.kinCount,
+      f.threatX,
+      f.threatZ,
+      f.threatCount,
+      from,
+    )
+  ) {
+    return;
+  }
   const r2 = p.radius * p.radius;
   const threatR2 = r2 * 0.25;
   const cr = Math.ceil(p.radius / p.cell);
@@ -649,8 +699,10 @@ export function runSocialSharedJob(c: SocialSharedCore, job: SocialSharedJob): S
     const running = sharedWord(job.ticket, SHARED_RUNNING);
     if (Atomics.compareExchange(b.control, job.range, queued, running) === queued) {
       scanSocialRange(b.field, job.params, job.from, job.to);
-      Atomics.store(b.control, job.range, sharedWord(job.ticket, SHARED_DONE));
+      // Increment the completion counter BEFORE releasing the range word to DONE so the owner
+      // can never reclaim the field, reset the counter for a newer ticket, and suffer a stale +1.
       Atomics.add(b.control, b.control.length - 1, 1);
+      Atomics.store(b.control, job.range, sharedWord(job.ticket, SHARED_DONE));
       outcome = 'answered';
     }
   }
@@ -713,12 +765,17 @@ function isSocialSharedBinding(v: unknown, p: SocialFieldParams): v is SocialSha
     f.cellStart.length >= gridDim(p) ** 2 + 1 &&
     shared(f.near, Int32Array, cap * SOCIAL_NEAREST) &&
     shared(f.nearD2, Float32Array, cap * SOCIAL_NEAREST) &&
-    OUTPUT_KEYS.every(
-      (k) =>
-        k === 'near' ||
-        k === 'nearD2' ||
-        shared(f[k], f[k] instanceof Int32Array ? Int32Array : Float32Array, cap),
-    )
+    OUTPUT_KEYS.every((k) => {
+      if (k === 'near' || k === 'nearD2') return true;
+      const intArr =
+        k === 'kin' ||
+        k === 'sameType' ||
+        k === 'fedKin' ||
+        k === 'count' ||
+        k === 'kinCount' ||
+        k === 'threatCount';
+      return shared(f[k], intArr ? Int32Array : Float32Array, cap);
+    })
   );
 }
 

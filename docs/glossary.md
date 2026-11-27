@@ -1,0 +1,11 @@
+# Glossary
+
+- **Archons (SuperCreatures / SuperMinds):** The 5 individuated apex simulated agents (plus 20 light-echo instances) driven by the ~10,081-weight composite cognitive controller in [src/sim/super-mind.ts](../src/sim/super-mind.ts).
+- **Butlin-14 Indicators:** Fourteen computational architecture indicators from Butlin et al. (2023/2025) covering Recurrent Processing Theory (RPT), Global Workspace Theory (GWT), Higher-Order Theories (HOT), Attention Schema Theory (AST), Predictive Processing (PP), and Agency/Embodiment (AE). Treated strictly as computational proxies, never as proof of sentience.
+- **Catalytic Computing:** A space-complexity paradigm (Buhrman, Cleve, Koucký, Loff, Speelman 2014; Vinciguerra 2026; Donahue 2026) in which full ("dirty") memory registers $(\tau_1, \dots, \tau_s)$ are borrowed as workspace during a computation and algebraically restored bit-for-bit to their exact initial state upon completion ([src/math/catalytic-register.ts](../src/math/catalytic-register.ts)).
+- **CQM-25 ([ADR 0018](./adr/0018-cqm-25-capability-law-2026-10-22.md)):** The canonical 25-dimension capability assessment framework for CQM ([docs/alife/cqm-capability-profile.json](./alife/cqm-capability-profile.json)).
+- **EntityBrainField:** The batched `6 -> 6 -> 4` recurrent neural controller (70 parameters per organism) driving up to 50,000 simulated organisms ([src/sim/entity-brain.ts](../src/sim/entity-brain.ts)).
+- **GlyphBrain:** A ~25,000-parameter multi-subnet visual cognitive controller driving the 100 Greek/Latin alphabet pantheon entities ([src/sim/glyph-brain.ts](../src/sim/glyph-brain.ts)).
+- **MechalogodromBrain:** The central ~53,728-parameter fusion controller with pair-based STDP plasticity uniting the 10 bipolar Titan-variant shells ([src/sim/mechalogodrom-brain.ts](../src/sim/mechalogodrom-brain.ts)).
+- **Seeded Reproducible Mode:** Deterministic execution mode (`wild = false`) where all random draws derive purely from the initial seed via `mulberry32` / `SplitMix64`.
+- **Tsotchke Ledger:** The provenance and integration map ([docs/TSOTCHKE-INTEGRATION-MAP-2026-06-26.md](./TSOTCHKE-INTEGRATION-MAP-2026-06-26.md)) tracking direct ports, deterministic adaptations, harvested seeds, and deliberately fenced repositories from the MIT-licensed Tsotchke corpus.

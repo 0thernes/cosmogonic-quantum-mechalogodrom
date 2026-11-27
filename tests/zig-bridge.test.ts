@@ -8,8 +8,10 @@ import {
   zigEshkolTaylorDiff,
   zigGeoRefineVerifyFrame,
   zigGlyphHebbianStep,
+  zigGrayScott9PtReactRgbaF32,
   zigGrayScottStep,
   zigGrayScottStepRgbaF32,
+  zigConnectomeStep,
   zigLibirrepBdgSkyrmionMzm,
   zigMoonlabIsingAnneal,
   zigMoonlabQwzChernFhs,
@@ -19,11 +21,12 @@ import {
   zigQrngQuantumChaosStep,
   zigRosetteFnv1a64,
   zigSbnnMinsrStep,
+  zigSocialScanRange,
   zigTdseStep,
 } from '../src/math/zig-bridge';
 
 describe('Zig 0.17.0 WASM Kernel Bridge (src/math/zig-bridge.ts)', () => {
-  test('getZigKernelReceipt reports Zig 0.17.0 and all 18 exported kernels ready', () => {
+  test('getZigKernelReceipt reports Zig 0.17.0 and all 26 exported kernels ready', () => {
     const receipt = getZigKernelReceipt();
     expect(receipt.compilerVersion).toBe('0.17.0');
     expect(receipt.wasmByteLength).toBeGreaterThan(500);
@@ -48,6 +51,14 @@ describe('Zig 0.17.0 WASM Kernel Bridge (src/math/zig-bridge.ts)', () => {
       'cqm_moonlab_qwz_chern_fhs',
       'cqm_libirrep_bdg_skyrmion_mzm',
       'cqm_sbnn_minsr_step',
+      'cqm_catalytic_prog5_x7_stream',
+      'cqm_catalytic_xor_arena_fold',
+      'cqm_instanced_matrix_vitals_pack',
+      'cqm_catalytic_pass3_shear',
+      'cqm_catalytic_xor_arena_step',
+      'cqm_social_scan_range',
+      'cqm_gray_scott_9pt_react_rgba_f32',
+      'cqm_connectome_step',
     ]);
   });
 
@@ -273,5 +284,129 @@ describe('Zig 0.17.0 WASM Kernel Bridge (src/math/zig-bridge.ts)', () => {
     const wMat = new Float32Array(32 * 32).fill(0.01);
     const meanAbs = zigGlyphHebbianStep(wMat, hidden32, 32, 0.01, 0.001);
     expect(meanAbs).toBeGreaterThan(0);
+  });
+
+  test('zigGrayScott9PtReactRgbaF32, zigSocialScanRange, and zigConnectomeStep match exact simulation invariants', () => {
+    const u = new Float32Array([1, 0.4, 0.4, 1]);
+    const v = new Float32Array([0, 0.3, 0.3, 0]);
+    const px = new Uint8Array(16);
+    const gs = zigGrayScott9PtReactRgbaF32(u, v, px, 2, 2, 1, 1.0, 0.5, 0.0545, 0.062, 1.08, 1.0);
+    expect(gs.meanV).toBeGreaterThan(0);
+    expect(px[3]).toBe(255);
+
+    const cellOff = new Int32Array(16);
+    const cellLen = new Int32Array(16);
+    cellOff[10] = 0;
+    cellLen[10] = 2;
+    const actDelta = new Float32Array(2);
+    const pairs = new Uint32Array(4);
+    const linkData = new Float32Array(22);
+    const conn = zigConnectomeStep(
+      2,
+      4,
+      2,
+      8.0,
+      8.0,
+      64.0,
+      4,
+      0.04,
+      4.0,
+      true,
+      true,
+      new Float64Array([0, 3]),
+      new Float64Array([0, 0]),
+      new Float64Array([0, 0]),
+      new Float64Array([0.5, 0.5]),
+      new Float64Array([0.3, 0.6]),
+      new Float64Array([1, 2]),
+      new Float32Array([-1, -1]),
+      cellOff,
+      cellLen,
+      new Int32Array([0, 1]),
+      actDelta,
+      pairs,
+      linkData,
+    );
+    expect(conn.linkCount).toBe(1);
+    expect(conn.pairCount).toBe(1);
+    expect(pairs[0]).toBe(0);
+    expect(pairs[1]).toBe(1);
+    expect(actDelta[0]!).toBeGreaterThan(0);
+    expect(actDelta[1]!).toBeGreaterThan(0);
+
+    const ok = zigSocialScanRange(
+      0,
+      2,
+      2,
+      2,
+      10,
+      8,
+      -8,
+      8,
+      new Float32Array([0, 2]),
+      new Float32Array([0, 0]),
+      new Float32Array([0, 0]),
+      new Int32Array([1, 1]),
+      new Int32Array([2, 2]),
+      new Float32Array([40, 75]),
+      new Uint8Array([1, 1]),
+      new Uint8Array([0, 0]),
+      new Uint8Array([0, 0]),
+      new Int32Array([0, 0, 0, 0, 2]),
+      new Int32Array([0, 1]),
+      new Int32Array(6),
+      new Float32Array(6),
+      new Int32Array(2),
+      new Float32Array(2),
+      new Int32Array(2),
+      new Float32Array(2),
+      new Int32Array(2),
+      new Float32Array(2),
+      new Int32Array(2),
+      new Int32Array(2),
+      new Float32Array(2),
+      new Float32Array(2),
+      new Int32Array(2),
+      0,
+    );
+    expect(ok).toBe(true);
+  });
+
+  test('large 256x256 WASM transfers never corrupt .rodata math tables or crash subsequent kernels', () => {
+    const bridge = getZigKernelBridge();
+    expect(bridge.scratchBase).toBeGreaterThanOrEqual(1_048_576);
+
+    const w = 256;
+    const h = 256;
+    const u = new Float32Array(w * h).fill(1.0);
+    const v = new Float32Array(w * h).fill(0.0);
+    const rgba = new Uint8Array(w * h * 4);
+    v[128 * w + 128] = 0.5;
+    u[128 * w + 128] = 0.5;
+    const gs = zigGrayScott9PtReactRgbaF32(u, v, rgba, w, h, 2, 1.0, 0.5, 0.0545, 0.062, 1.0, 1.0);
+    expect(Number.isFinite(gs.meanV)).toBe(true);
+
+    // Subsequent trig/exp/atan2 kernels in .rodata must remain completely uncorrupted
+    const bdg = zigLibirrepBdgSkyrmionMzm(12, 1, -3.0, 4.0, 1.0);
+    expect(bdg.mzmCount).toBe(2);
+    expect(bdg.topologicalCharge).toBeGreaterThan(0.5);
+    const esh = zigEshkolTaylorDiff(0.6, -0.3, 0.4, 1.5, 0.25);
+    expect(Number.isFinite(esh.divergence)).toBe(true);
+    expect(esh.curlMagnitude).toBeGreaterThanOrEqual(0);
+
+    // Cyclotomic8 large inputs never wrap negative; NaN dims are rejected cleanly
+    const big = zigEshkolCyclotomic8Mul([100_000n, 0n, 0n, 0n], [100_000n, 0n, 0n, 0n]);
+    expect(big.exactFieldNorm).toBe(9223372036854775807n);
+    const nanMinSr = zigSbnnMinsrStep(new Float64Array(8), new Float64Array(2), Number.NaN, 4);
+    expect(nanMinSr.updateNorm).toBe(0);
+    expect(
+      zigEntityBrainBatchForward(
+        new Float32Array(0),
+        new Float32Array(0),
+        new Float32Array(0),
+        new Float32Array(0),
+        Number.NaN,
+      ),
+    ).toBe(0);
   });
 });

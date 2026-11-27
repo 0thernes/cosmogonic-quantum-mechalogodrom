@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: LicenseRef-Cosmogonic-Non-Commercial
+name = "Cqm"
+version = "0.23.0"
+defaultTargets = ["Cqm", "Challenge", "Solution"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+linter.unusedVariables = true
+linter.deprecated = true
+
+[[lean_lib]]
+name = "Cqm"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

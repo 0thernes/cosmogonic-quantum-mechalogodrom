@@ -162,10 +162,10 @@ export function computeHabitatEnvelope(
 export function resolveBiomeStratum(y: number, verticalScale = 1): BiomeStratumSpec {
   const scale = Number.isFinite(verticalScale) && verticalScale > 0 ? verticalScale : 1;
   const normalizedY = Number.isFinite(y) ? y / scale : 0;
-  if (normalizedY < 60) return BIOME_STRATA[0]!;
-  if (normalizedY < 140) return BIOME_STRATA[1]!;
-  if (normalizedY < 260) return BIOME_STRATA[2]!;
-  if (normalizedY < 440) return BIOME_STRATA[3]!;
+  if (normalizedY < BIOME_STRATA[0]!.yMax) return BIOME_STRATA[0]!;
+  if (normalizedY < BIOME_STRATA[1]!.yMax) return BIOME_STRATA[1]!;
+  if (normalizedY < BIOME_STRATA[2]!.yMax) return BIOME_STRATA[2]!;
+  if (normalizedY < BIOME_STRATA[3]!.yMax) return BIOME_STRATA[3]!;
   return BIOME_STRATA[4]!;
 }
 

@@ -25,8 +25,9 @@ export class MemoryOrchestra {
   private readonly events: (MemRecord | undefined)[] = Array.from({ length: 128 }, () => undefined);
   private len = 0;
   private head = 0;
-  private readonly graph: number[] = Array.from({ length: 64 }, () => 0); // fixed small graph edges
-  private gLen = 0;
+  private readonly graph: number[] = Array.from({ length: 64 }, () => 0); // fixed small graph edges (32 pairs)
+  private gHead = 0;
+  private gCount = 0;
   private regime = 0.5;
   private lastConsol = 0;
   /** Audit #226: monotone write count (len saturates at CAP, which froze the consolidation gate). */
@@ -74,11 +75,13 @@ export class MemoryOrchestra {
     this.head = (this.head + 1) % this.CAP;
     if (this.len < this.CAP) this.len++;
     this.writes++;
-    // Audit #226: the cause graph recycles (oldest pair first) instead of filling after 32 links.
+    // Audit #226 + ring fix: recycle oldest pair while keeping gCount at full ring occupancy.
     if (cause != null && this.graph.length >= 2) {
-      if (this.gLen >= this.graph.length - 1) this.gLen = 0;
-      this.graph[this.gLen++] = cause;
-      this.graph[this.gLen++] = (this.head + this.CAP - 1) % this.CAP;
+      if (this.gHead >= this.graph.length - 1) this.gHead = 0;
+      this.graph[this.gHead++] = cause;
+      this.graph[this.gHead++] = (this.head + this.CAP - 1) % this.CAP;
+      if (this.gCount < this.graph.length)
+        this.gCount = Math.min(this.graph.length, this.gCount + 2);
     }
   }
 
@@ -99,7 +102,7 @@ export class MemoryOrchestra {
       const age = 0.01 + (this.len - k) / (this.len || 1);
       // Boost candidate score using associative causal edges in `this.graph`.
       let graphBoost = 1;
-      for (let g = 0; g + 1 < this.gLen; g += 2) {
+      for (let g = 0; g + 1 < this.gCount; g += 2) {
         if (this.graph[g] === idx || this.graph[g + 1] === idx) {
           graphBoost += 0.15;
         }

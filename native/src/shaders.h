@@ -171,7 +171,11 @@ float map(vec3 p){
     if(i >= uNumBodies) break;
     vec4 ps = uBodyPosScale[i];
     float s = max(ps.w, 0.05);
-    vec3 local = qrotInv(uBodyQuat[i], p - ps.xyz) / s;
+    vec3 relPos = p - ps.xyz;
+    // Exact bounding-sphere early reject: every specimen SDF fits strictly within radius 1.25 * s,
+    // so distant bodies cannot beat `best` and skip quaternion transform + 4-octave 3D fBm.
+    if(length(relPos) - 1.25 * s >= best) continue;
+    vec3 local = qrotInv(uBodyQuat[i], relPos) / s;
     int id = int(uBodyMeta[i].x + 0.5);
     float d = specimen(local, id, uTime) * s;
     if(d < best){ best = d; gType = id; gHue = uBodyMeta[i].y; }
@@ -204,7 +208,9 @@ void materialAt(){
 
 vec3 calcNormal(vec3 p){
   const vec2 e = vec2(1.0,-1.0)*0.0007;
-  return normalize(e.xyy*map(p+e.xyy) + e.yyx*map(p+e.yyx) + e.yxy*map(p+e.yxy) + e.xxx*map(p+e.xxx));
+  vec3 g = e.xyy*map(p+e.xyy) + e.yyx*map(p+e.yyx) + e.yxy*map(p+e.yxy) + e.xxx*map(p+e.xxx);
+  float gl = length(g);
+  return gl > 1e-6 ? g / gl : vec3(0.0, 1.0, 0.0);
 }
 
 float softShadow(vec3 ro, vec3 rd, float mint, float maxt, float k){
@@ -303,8 +309,9 @@ void main(){
 
     float ao = calcAO(p,n);
     vec3 lit = vec3(0.0);
-    #define LIGHT(L,C) { float nl=max(dot(n,L),0.0); float sh=softShadow(p+n*0.01,L,0.02,8.0,16.0); \
-        lit += gAlbedo*C*nl*sh + C*specGGX(n,v,L,gRough)*sh*1.2; }
+    #define LIGHT(L,C) { float nl=max(dot(n,L),0.0); \
+        if(nl > 0.0) { float sh=softShadow(p+n*0.01,L,0.02,8.0,16.0); \
+          lit += gAlbedo*C*nl*sh + C*specGGX(n,v,L,gRough)*sh*1.2; } }
     LIGHT(L1,C1) LIGHT(L2,C2) LIGHT(L3,C3)
     lit *= ao;
 

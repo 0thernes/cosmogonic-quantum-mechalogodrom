@@ -20,6 +20,7 @@
  * formulas, same constants, same output — ~6.5× fewer CPU floats and zero CPU trig per link.
  */
 import * as THREE from 'three';
+import { zigConnectomeStep } from '../math/zig-bridge';
 import type { SimContext } from '../types';
 import type { EntityManager } from './entities';
 import { SOCIAL_CONNECTOME_R, socialR2 } from './constants';
@@ -132,7 +133,7 @@ void main() {
   float actPulse = aParams.y;
   float phase = aParams.z;
   float ni = aParams.w;
-  float nI = 1.0 - nd * 0.125;
+  float nI = clamp(1.0 - nd * INV_LINK_RADIUS, 0.0, 1.0);
   // V109 colour: one dynamic hue/saturation + firing/retracting brightness per link.
   float fire = 0.5 + 0.5 * sin(uTime * FIRE_HZ + nw * 12.0 + ni * 0.7);
   float retract = 0.25 + 0.75 * sin(uTime * RETRACT_HZ + nd * 0.55 + ni * 0.3);
@@ -217,6 +218,17 @@ export class Connectome {
   private pairBuffer: Uint32Array;
   private actPrev = new Float32Array(0);
   private actDelta = new Float32Array(0);
+  /** Preallocated SoA + sparse CSR scratch buffers for Zig 0.17.0 WASM `cqm_connectome_step`. */
+  private soaPx = new Float64Array(0);
+  private soaPy = new Float64Array(0);
+  private soaPz = new Float64Array(0);
+  private soaNw = new Float64Array(0);
+  private soaActRaw = new Float64Array(0);
+  private soaEcoId = new Float64Array(0);
+  private soaCommHue = new Float32Array(0);
+  private readonly csrCellOffset = new Int32Array(128 * 128);
+  private readonly csrCellLen = new Int32Array(128 * 128);
+  private csrCellItems = new Int32Array(0);
   private geo: THREE.InstancedBufferGeometry;
   /** Uniform handles retained so update() writes uTime without a lookup. */
   private readonly uTime: { value: number };
@@ -266,6 +278,7 @@ export class Connectome {
         WAVE1_HZ: glslFloat(WAVE1_HZ),
         WAVE2_HZ: glslFloat(WAVE2_HZ),
         TRIBE_NW_JITTER: glslFloat(TRIBE_NW_JITTER),
+        INV_LINK_RADIUS: glslFloat(1 / LINK_RADIUS),
       },
       transparent: true,
       depthWrite: false,
@@ -287,16 +300,21 @@ export class Connectome {
     ctx.scene.add(lines);
   }
 
-  /** Base instanced geometry: LINK_VERTS vertices carrying the parametric u in position.x. */
+  /** Base instanced geometry: LINK_SEG + 1 unique vertices indexed into LINK_SEG line pairs (-41.7% VS invocations, pixel-identical). */
   private static buildGeometry(
     instanceBuffer: THREE.InstancedInterleavedBuffer,
   ): THREE.InstancedBufferGeometry {
     const geo = new THREE.InstancedBufferGeometry();
-    const base = new Float32Array(LINK_VERTS * 3);
-    for (let k = 0; k < LINK_SEG; k++) {
-      base[k * 6] = k / LINK_SEG; // segment start u (y,z stay 0 — real position comes from the shader)
-      base[k * 6 + 3] = (k + 1) / LINK_SEG; // segment end u
+    const base = new Float32Array((LINK_SEG + 1) * 3);
+    for (let k = 0; k <= LINK_SEG; k++) {
+      base[k * 3] = k / LINK_SEG; // parametric u (y,z stay 0 — real position comes from the shader)
     }
+    const indices = new Uint16Array(LINK_VERTS);
+    for (let k = 0; k < LINK_SEG; k++) {
+      indices[k * 2] = k;
+      indices[k * 2 + 1] = k + 1;
+    }
+    geo.setIndex(new THREE.BufferAttribute(indices, 1));
     geo.setAttribute('position', new THREE.BufferAttribute(base, 3));
     geo.setAttribute('aStart', new THREE.InterleavedBufferAttribute(instanceBuffer, 3, 0));
     geo.setAttribute('aEnd', new THREE.InterleavedBufferAttribute(instanceBuffer, 3, 3));
@@ -457,12 +475,154 @@ export class Connectome {
       const cap = Math.max(list.length, this.actPrev.length * 2, 64);
       this.actPrev = new Float32Array(cap);
       this.actDelta = new Float32Array(cap);
+      this.soaPx = new Float64Array(cap);
+      this.soaPy = new Float64Array(cap);
+      this.soaPz = new Float64Array(cap);
+      this.soaNw = new Float64Array(cap);
+      this.soaActRaw = new Float64Array(cap);
+      this.soaEcoId = new Float64Array(cap);
+      this.soaCommHue = new Float32Array(cap);
+      this.csrCellItems = new Int32Array(cap);
     }
     const actPrev = this.actPrev;
     const actDelta = this.actDelta;
     for (let i = 0; i < list.length; i++) {
       actPrev[i] = list[i]?.userData.act ?? 0;
       actDelta[i] = 0;
+    }
+
+    // Zero-JS-object-deref Zig 0.17.0 WASM fast path (`cqm_connectome_step`): active when all
+    // entities reside in the flat [-64, 63] spatial hash and no foreign grid entities are present.
+    const n = list.length;
+    if (n >= 64 && max > 0 && !grid.hasOverflow && grid.count === n) {
+      const soaPx = this.soaPx;
+      const soaPy = this.soaPy;
+      const soaPz = this.soaPz;
+      const soaNw = this.soaNw;
+      const soaActRaw = this.soaActRaw;
+      const soaEcoId = this.soaEcoId;
+      const soaCommHue = this.soaCommHue;
+      let denseList = true;
+      for (let i = 0; i < n; i++) {
+        const e = list[i];
+        if (!e) {
+          denseList = false;
+          break;
+        }
+        const pos = e.position;
+        const ud = e.userData;
+        soaPx[i] = pos.x;
+        soaPy[i] = pos.y;
+        soaPz[i] = pos.z;
+        soaNw[i] = ud.nW;
+        soaActRaw[i] = ud.act;
+        soaEcoId[i] = ud.ecologyId ?? e.id;
+        soaCommHue[i] = communityOf ? (communityOf(i) & 7) * TRIBE_HUE_STEP : -1;
+      }
+
+      if (denseList) {
+        const occCount = grid.occupiedFlatCount;
+        const occIdx = grid.occupiedFlatIndices;
+        const cellOffset = this.csrCellOffset;
+        const cellLen = this.csrCellLen;
+        const cellItems = this.csrCellItems;
+        let csrCursor = 0;
+        let allInList = true;
+        let touched = 0;
+        for (let k = 0; k < occCount; k++) {
+          const idx = occIdx[k]!;
+          const cell = grid.getFlatCellByIndex(idx);
+          if (!cell || cell.length === 0) continue;
+          cellOffset[idx] = csrCursor;
+          cellLen[idx] = cell.length;
+          touched = k + 1;
+          for (let j = 0; j < cell.length; j++) {
+            const eb = cell[j];
+            const bi =
+              eb && eb.userData.connectomeIndexGeneration === indexGeneration
+                ? (eb.userData.connectomeListIndex ?? -1)
+                : -1;
+            if (bi < 0 || csrCursor >= n) {
+              allInList = false;
+              break;
+            }
+            cellItems[csrCursor++] = bi;
+          }
+          if (!allInList) break;
+        }
+
+        if (allInList && csrCursor === n) {
+          let wI = 0;
+          let pc = 0;
+          for (;;) {
+            const capLimit = Math.min(max, this.linkCapacity);
+            const res = zigConnectomeStep(
+              n,
+              grid.flatGridDim,
+              grid.flatGridHalf,
+              grid.cellWidth,
+              LINK_RADIUS,
+              LINK_REACH2,
+              capLimit,
+              actStep,
+              ACT_MAX,
+              mutateAct,
+              drawWeb,
+              soaPx,
+              soaPy,
+              soaPz,
+              soaNw,
+              soaActRaw,
+              soaEcoId,
+              soaCommHue,
+              cellOffset,
+              cellLen,
+              cellItems,
+              actDelta,
+              this.pairBuffer,
+              this.linkData,
+            );
+            wI = res.linkCount;
+            pc = res.pairCount;
+            if (wI >= this.linkCapacity && this.linkCapacity < max) {
+              this.ensureLinkCapacity(this.linkCapacity + 1);
+              continue;
+            }
+            break;
+          }
+          for (let k = 0; k < touched; k++) {
+            cellLen[occIdx[k]!] = 0;
+          }
+          if (mutateAct) {
+            for (let i = 0; i < n; i++) {
+              const d = actDelta[i] ?? 0;
+              if (d === 0) continue;
+              const e = list[i];
+              if (!e) continue;
+              const act = e.userData.act + d;
+              e.userData.act = !(act < ACT_MAX) ? ACT_MAX : act > -ACT_MAX ? act : -ACT_MAX;
+            }
+          }
+          this.linkCount = wI;
+          this.pairTotal = pc;
+          if (drawWeb) {
+            if (wI > 0) {
+              this.instanceBuffer.clearUpdateRanges();
+              this.instanceBuffer.addUpdateRange(0, wI * INSTANCE_FLOATS);
+              this.instanceBuffer.needsUpdate = true;
+            }
+            this.geometryWriteTotal = wI * INSTANCE_FLOATS;
+            this.renderedLinkTotal = wI;
+            this.geo.instanceCount = wI;
+          } else {
+            this.geo.instanceCount = 0;
+          }
+          return;
+        }
+        for (let k = 0; k < touched; k++) {
+          cellLen[occIdx[k]!] = 0;
+        }
+      }
     }
     let wI = 0;
     let pc = 0;

@@ -7,6 +7,8 @@ import {
   fpsBucket,
   mountPerfHud,
   formatTimingLine,
+  formatGpuLine,
+  formatRuntimeLine,
   formatPopulationLine,
   formatWorkerLine,
   formatComputeLine,
@@ -71,6 +73,54 @@ describe('perf HUD — pure readout helpers', () => {
     ).toBe('cpu 16c · workers 16 (2 act)');
   });
 
+  test('formatGpuLine formats draw calls, triangle counts, GPU resources, and DPR', () => {
+    expect(
+      formatGpuLine({
+        drawCalls: 42,
+        triangles: 1_250_000,
+        geometries: 18,
+        textures: 7,
+        programs: 11,
+        dpr: 2,
+      }),
+    ).toBe('gpu 42 dc · 1.25M tris · 18g/7t/11p · dpr 2.00');
+    expect(
+      formatGpuLine({
+        drawCalls: 12,
+        triangles: 48_400,
+        geometries: 5,
+        textures: 2,
+        programs: 4,
+        dpr: 1.5,
+      }),
+    ).toBe('gpu 12 dc · 48k tris · 5g/2t/4p · dpr 1.50');
+  });
+
+  test('formatRuntimeLine formats Zig WASM status, SAB/copy, entropy mode, peak frame, and heap%', () => {
+    expect(
+      formatRuntimeLine(
+        {
+          wasmCompiler: '0.17.0',
+          wasmKernels: 26,
+          wasmReady: true,
+          sharedMemory: true,
+          wildMode: true,
+          peakMs: 24.4,
+          heapLimitMb: 4000,
+        },
+        400,
+      ),
+    ).toBe('zig 0.17.0 (26k) · sab · wild · max 24 ms · heap 10%');
+    expect(
+      formatRuntimeLine({
+        wasmKernels: 0,
+        wasmReady: false,
+        sharedMemory: false,
+        wildMode: false,
+      }),
+    ).toBe('wasm off · copy · seeded');
+  });
+
   test('mountPerfHud is headless-safe — no DOM yields a no-op updater that never throws', () => {
     const hud = mountPerfHud('mega');
     expect(() =>
@@ -84,5 +134,6 @@ describe('perf HUD — pure readout helpers', () => {
         world: EMPTY_WORLD,
       }),
     ).not.toThrow();
+    expect(() => hud.dispose()).not.toThrow();
   });
 });

@@ -1,0 +1,24 @@
+# CQM Lean 4.35.0 Multi-Kernel Clean-Room Verification Audit (5 Distinct Implementations / 6 Completed Runs)
+Date (UTC): 2026-11-27T22:40:06Z
+Toolchain: leanprover/lean4:v4.35.0 (zero Mathlib, zero external Lake dependencies)
+Core Linters: autoImplicit=false, relaxedAutoImplicit=false, linter.unusedVariables=true, linter.deprecated=true
+Targets exported: Cqm.Solution.prove_all_cqm_invariants (C1..C11), Cqm.NonVacuity.nonvac_all_cqm_hypotheses
+Export stream: 12741405 bytes (leanexport EXIT=0)
+
+Completed locally reproducible kernel checks (5 distinct kernel implementations across 6 runs):
+1. lean v4.35.0 (lake build + VerifyAxioms.lean): EXIT=0
+   Build completed successfully (13 jobs).
+2. leanchecker --fresh Solution (C++ external .olean replayer — fresh imported check): EXIT=0
+3. leanchecker-paranoid Solution (C++ external .olean replayer — paranoid mode; same implementation family as #2): EXIT=0
+4. con-leche --verified (verified Lean-in-Lean kernel): EXIT=0
+   con-leche: accepted 2907 declarations (--verified)
+5. con-ron --verified (verified Aeneas Rust kernel): EXIT=0
+   con-ron: accepted 2907 declarations (--verified)
+6. nanoda_bin 0.4.19 (independent Rust kernel, unpermitted_axiom_hard_error=true, permitted_axioms=[propext, Classical.choice, Quot.sound]): EXIT=0
+   Checked 3232 declarations with no typechecker errors, 1 pretty printer errors: [
+    "Unable to print axioms",
+]
+
+Upstream Windows tooling limitations (explicitly excluded from completed local kernel count above):
+- lean4lean.exe (bundled in leanprover--lean4---v4.35.0 Windows toolchain) has an upstream .olean header mismatch on Windows and is excluded.
+- lake check --paranoid requires POSIX bwrap and is reserved for Linux CI.

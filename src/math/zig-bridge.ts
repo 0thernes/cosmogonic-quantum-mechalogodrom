@@ -2,25 +2,8 @@
  * Zig 0.17.0 WebAssembly Kernel Bridge (`zig/src/root.zig` -> `cqm_kernels.wasm`)
  *
  * Provides high-throughput, zero-GC-allocation systems & math kernels compiled
- * from Zig 0.17.0 (`wasm32-freestanding`, `ReleaseSmall`) for:
- *   1. `cqm_gray_scott_step` — 2D Gray-Scott reaction-diffusion PDE on a torus (f64)
- *   2. `cqm_gray_scott_step_rgba_f32` — Fused multi-step f32 Gray-Scott PDE + RGBA8 rasterizer
- *   3. `cqm_tdse_step` — 1D symplectic/unitary Time-Dependent Schrödinger step
- *   4. `cqm_qgt_fubini_study` — Fubini-Study Quantum Geometric Tensor diagonal
- *   5. `cqm_qgtl_full_tensor_2d` — Tsotchke QGTL v0.777 full 2D metric + Berry curvature + O(eps^2) suppression
- *   6. `cqm_moonlab_ising_anneal` — Tsotchke Moonlab v1.2.1 transverse-field Ising/QUBO quantum annealer
- *   7. `cqm_qrng_quantum_chaos_step` — Tsotchke `quantum_rng` / `Quantum-RNG-API` dual-mode Toeplitz stream
- *   8. `cqm_eshkol_taylor_diff` — Tsotchke Eshkol v1.3.6 Taylor-tower `derivative-n` + 3D divergence/curl
- *   9. `cqm_entity_brain_batch_forward` — Batch `6 -> 6 -> 4` recurrent MLP forward pass for `EntityBrainField`
- *  10. `cqm_glyph_hebbian_step` — Fused 32x32 Hebbian plastic matrix update for `GlyphBrain`
- *  11. `cqm_rosette_fnv1a64` — Tsotchke `rosette-wire` canonical 64-bit FNV-1a digest
- *  12. `cqm_pq_wire_bytes` — Tsotchke `pq-consensus-bandwidth` BFT wire-footprint calculator
- *  13. `cqm_georefine_verify_frame` — Tsotchke `GeoRefine` dual-frame orientation determinant
- *  14. `cqm_eshkol_dbsp_delta_gemm` — Tsotchke Eshkol v1.3.6 DBSP incremental bilinear delta update
- *  15. `cqm_eshkol_cyclotomic8_mul` — Tsotchke Eshkol v1.3.6 exact Z[zeta_8] Clifford+T multiply + norm
- *  16. `cqm_moonlab_qwz_chern_fhs` — Tsotchke Moonlab v1.2.1 / QGTL v0.777 FHS QWZ Chern number
- *  17. `cqm_libirrep_bdg_skyrmion_mzm` — Tsotchke libirrep v1.5.0-prerelease BdG skyrmion 2|Q| Majorana zero modes
- *  18. `cqm_sbnn_minsr_step` — Tsotchke `spin_based_neural_network` v0.5.0 MinSR stochastic reconfiguration
+ * from Zig 0.17.0 (`wasm32-freestanding`, `ReleaseFast`, `simd128+bulk_memory`) for
+ * 26 exported simulation, quantum-geometry, catalytic-register, and Tsotchke kernels.
  */
 
 import {
@@ -174,6 +157,134 @@ export interface ZigWasmExports {
     outDeltaPtr: number,
     outMetricsPtr: number,
   ) => number;
+  cqm_catalytic_prog5_x7_stream: (
+    freqsPtr: number,
+    count: number,
+    modulus: bigint,
+    tausPtr: number,
+    outMetricsPtr: number,
+  ) => bigint;
+  cqm_catalytic_xor_arena_fold: (
+    tauPtr: number,
+    workPtr: number,
+    len: number,
+    outMetricsPtr: number,
+  ) => bigint;
+  cqm_instanced_matrix_vitals_pack: (
+    inTransformsPtr: number,
+    inVitalsRawPtr: number,
+    outMatricesPtr: number,
+    outVitalsPtr: number,
+    count: number,
+  ) => number;
+  cqm_catalytic_pass3_shear: (
+    t: number,
+    x: bigint,
+    p: bigint,
+    oInit: bigint,
+    uInit: bigint,
+    vInit: bigint,
+    outRegsPtr: number,
+  ) => bigint;
+  cqm_catalytic_xor_arena_step: (
+    catalystPtr: number,
+    byteLen: number,
+    inputX: bigint,
+    kRounds: number,
+    outMetricsPtr: number,
+  ) => bigint;
+  cqm_social_scan_range: (
+    fromIdx: number,
+    toIdx: number,
+    dim: number,
+    radius: number,
+    cell: number,
+    origin: number,
+    budget: number,
+    pxPtr: number,
+    pyPtr: number,
+    pzPtr: number,
+    groupPtr: number,
+    typePtr: number,
+    energyPtr: number,
+    alivePtr: number,
+    hostilePtr: number,
+    shelterPtr: number,
+    cellStartPtr: number,
+    cellItemsPtr: number,
+    outNearPtr: number,
+    outNearD2Ptr: number,
+    outKinPtr: number,
+    outKinD2Ptr: number,
+    outSameTypePtr: number,
+    outSameTypeD2Ptr: number,
+    outFedKinPtr: number,
+    outFedKinEnergyPtr: number,
+    outCountPtr: number,
+    outKinCountPtr: number,
+    outThreatXPtr: number,
+    outThreatZPtr: number,
+    outThreatCountPtr: number,
+  ) => number;
+  cqm_gray_scott_9pt_react_rgba_f32: (
+    uPtr: number,
+    vPtr: number,
+    uScratchPtr: number,
+    vScratchPtr: number,
+    rgbaOutPtr: number,
+    width: number,
+    height: number,
+    steps: number,
+    du: number,
+    dv: number,
+    feed: number,
+    kill: number,
+    react: number,
+    dt: number,
+    outStatsPtr: number,
+  ) => number;
+  cqm_connectome_step: (
+    n: number,
+    flatDim: number,
+    flatHalf: number,
+    cellSize: number,
+    linkRadius: number,
+    linkReach2: number,
+    maxLinks: number,
+    actStep: number,
+    actMax: number,
+    mutateAct: number,
+    drawWeb: number,
+    pxPtr: number,
+    pyPtr: number,
+    pzPtr: number,
+    nwPtr: number,
+    actPrevPtr: number,
+    ecoIdPtr: number,
+    commHuePtr: number,
+    cellOffsetPtr: number,
+    cellLenPtr: number,
+    cellItemsPtr: number,
+    outActDeltaPtr: number,
+    outPairsPtr: number,
+    outLinkDataPtr: number,
+    outCountsPtr: number,
+  ) => number;
+}
+
+export interface ZigCatalyticProg5X7Report {
+  readonly momentModP: bigint;
+  readonly r1Restored: boolean;
+  readonly r2Restored: boolean;
+  readonly r3Restored: boolean;
+  readonly allCatalyticRestored: boolean;
+}
+
+export interface ZigCatalyticXorArenaReport {
+  readonly preHash: bigint;
+  readonly foldedHash: bigint;
+  readonly postHash: bigint;
+  readonly restored: boolean;
 }
 
 export interface ZigLibirrepBdgSkyrmionReport {
@@ -256,14 +367,45 @@ export interface ZigKernelReceipt {
   ready: boolean;
 }
 
-const SCRATCH_BASE_OFFSET = 65536; // 64 KiB reserved above WASM stack
+const ZIG_EXPORT_NAMES = [
+  'cqm_gray_scott_step',
+  'cqm_gray_scott_step_rgba_f32',
+  'cqm_tdse_step',
+  'cqm_qgt_fubini_study',
+  'cqm_qgtl_full_tensor_2d',
+  'cqm_moonlab_ising_anneal',
+  'cqm_qrng_quantum_chaos_step',
+  'cqm_eshkol_taylor_diff',
+  'cqm_entity_brain_batch_forward',
+  'cqm_glyph_hebbian_step',
+  'cqm_rosette_fnv1a64',
+  'cqm_pq_wire_bytes',
+  'cqm_georefine_verify_frame',
+  'cqm_eshkol_dbsp_delta_gemm',
+  'cqm_eshkol_cyclotomic8_mul',
+  'cqm_moonlab_qwz_chern_fhs',
+  'cqm_libirrep_bdg_skyrmion_mzm',
+  'cqm_sbnn_minsr_step',
+  'cqm_catalytic_prog5_x7_stream',
+  'cqm_catalytic_xor_arena_fold',
+  'cqm_instanced_matrix_vitals_pack',
+  'cqm_catalytic_pass3_shear',
+  'cqm_catalytic_xor_arena_step',
+  'cqm_social_scan_range',
+  'cqm_gray_scott_9pt_react_rgba_f32',
+  'cqm_connectome_step',
+] as const;
 
 class ZigKernelBridge {
   readonly exports: ZigWasmExports;
+  /** Strictly above LLVM/Zig initial linear memory (stack + .data/.rodata) so scratch I/O never collides with WASM stack frames. */
+  readonly scratchBase: number;
   private f64View: Float64Array;
   private f32View: Float32Array;
   private u64View: BigUint64Array;
   private i64View: BigInt64Array;
+  private i32View: Int32Array;
+  private u32View: Uint32Array;
   private u8View: Uint8Array;
 
   constructor() {
@@ -272,10 +414,13 @@ class ZigKernelBridge {
     const instance = new WebAssembly.Instance(mod, {});
     this.exports = instance.exports as unknown as ZigWasmExports;
     const buf = this.exports.memory.buffer;
+    this.scratchBase = Math.max(131072, (buf.byteLength + 63) & ~63);
     this.f64View = new Float64Array(buf);
     this.f32View = new Float32Array(buf);
     this.u64View = new BigUint64Array(buf);
     this.i64View = new BigInt64Array(buf);
+    this.i32View = new Int32Array(buf);
+    this.u32View = new Uint32Array(buf);
     this.u8View = new Uint8Array(buf);
   }
 
@@ -285,12 +430,17 @@ class ZigKernelBridge {
     this.f32View = new Float32Array(buf);
     this.u64View = new BigUint64Array(buf);
     this.i64View = new BigInt64Array(buf);
+    this.i32View = new Int32Array(buf);
+    this.u32View = new Uint32Array(buf);
     this.u8View = new Uint8Array(buf);
   }
 
   private ensureCapacity(requiredBytes: number): void {
-    const alignedRequired = (requiredBytes + 7) & ~7;
-    const totalNeeded = SCRATCH_BASE_OFFSET + alignedRequired;
+    if (!Number.isFinite(requiredBytes) || requiredBytes < 0) {
+      throw new RangeError(`Invalid WASM scratch size: ${requiredBytes}`);
+    }
+    const alignedRequired = (Math.ceil(requiredBytes) + 7) & ~7;
+    const totalNeeded = this.scratchBase + alignedRequired;
     const currentBytes = this.exports.memory.buffer.byteLength;
     if (totalNeeded > currentBytes) {
       const missingPages = Math.ceil((totalNeeded - currentBytes) / 65536);
@@ -330,7 +480,7 @@ class ZigKernelBridge {
     const bytesPerGrid = cells * 8;
     this.ensureCapacity(bytesPerGrid * 4);
 
-    const uPtr = SCRATCH_BASE_OFFSET;
+    const uPtr = this.scratchBase;
     const vPtr = uPtr + bytesPerGrid;
     const uOutPtr = vPtr + bytesPerGrid;
     const vOutPtr = uOutPtr + bytesPerGrid;
@@ -388,7 +538,7 @@ class ZigKernelBridge {
     const statsBytes = 16;
     this.ensureCapacity(bytesPerGrid * 4 + rgbaBytes + statsBytes);
 
-    const uPtr = SCRATCH_BASE_OFFSET;
+    const uPtr = this.scratchBase;
     const vPtr = uPtr + bytesPerGrid;
     const uScratchPtr = vPtr + bytesPerGrid;
     const vScratchPtr = uScratchPtr + bytesPerGrid;
@@ -436,7 +586,7 @@ class ZigKernelBridge {
     const bytesPerVec = n * 8;
     this.ensureCapacity(bytesPerVec * 5);
 
-    const rePtr = SCRATCH_BASE_OFFSET;
+    const rePtr = this.scratchBase;
     const imPtr = rePtr + bytesPerVec;
     const potPtr = imPtr + bytesPerVec;
     const scratchRePtr = potPtr + bytesPerVec;
@@ -473,7 +623,7 @@ class ZigKernelBridge {
     const bytesPerVec = dim * 8;
     this.ensureCapacity(bytesPerVec * 4);
 
-    const prPtr = SCRATCH_BASE_OFFSET;
+    const prPtr = this.scratchBase;
     const piPtr = prPtr + bytesPerVec;
     const drPtr = piPtr + bytesPerVec;
     const diPtr = drPtr + bytesPerVec;
@@ -519,7 +669,7 @@ class ZigKernelBridge {
     const metricsBytes = 8 * 8;
     this.ensureCapacity(bytesPerVec * 6 + metricsBytes);
 
-    const prPtr = SCRATCH_BASE_OFFSET;
+    const prPtr = this.scratchBase;
     const piPtr = prPtr + bytesPerVec;
     const mrPtr = piPtr + bytesPerVec;
     const miPtr = mrPtr + bytesPerVec;
@@ -567,14 +717,15 @@ class ZigKernelBridge {
     totalTime = 4.0,
     scheduleKind: MoonlabAnnealScheduleId = 2,
   ): ZigMoonlabAnnealReport {
-    const nQ = Math.max(1, Math.min(6, Math.floor(nQubits)));
+    const nQ = Number.isFinite(nQubits) ? Math.max(1, Math.min(6, Math.floor(nQubits))) : 1;
+    const stepCount = Number.isFinite(steps) ? Math.max(1, Math.floor(steps)) : 32;
     const jBytes = nQ * nQ * 8;
     const hBytes = nQ * 8;
     const magBytes = nQ * 8;
     const metricsBytes = 4 * 8;
     this.ensureCapacity(jBytes + hBytes + magBytes + metricsBytes);
 
-    const jPtr = SCRATCH_BASE_OFFSET;
+    const jPtr = this.scratchBase;
     const hPtr = jPtr + jBytes;
     const magPtr = hPtr + hBytes;
     const metricsPtr = magPtr + magBytes;
@@ -588,8 +739,8 @@ class ZigKernelBridge {
       nQ >>> 0,
       jPtr,
       hPtr,
-      Math.max(1, Math.floor(steps)) >>> 0,
-      totalTime,
+      stepCount >>> 0,
+      Number.isFinite(totalTime) ? totalTime : 4.0,
       scheduleKind >>> 0,
       magPtr,
       metricsPtr,
@@ -619,7 +770,7 @@ class ZigKernelBridge {
     const sampleBytes = count * 8;
     this.ensureCapacity(stateBytes + sampleBytes);
 
-    const statePtr = SCRATCH_BASE_OFFSET;
+    const statePtr = this.scratchBase;
     const samplesPtr = statePtr + stateBytes;
 
     const stateBase = statePtr >> 3;
@@ -648,7 +799,7 @@ class ZigKernelBridge {
     coupling = 0.25,
   ): ZigEshkolTaylorReport {
     this.ensureCapacity(64);
-    const outPtr = SCRATCH_BASE_OFFSET;
+    const outPtr = this.scratchBase;
     this.exports.cqm_eshkol_taylor_diff(x, y, z, omega, coupling, outPtr);
     const base = outPtr >> 3;
     const d0 = this.f64View[base] ?? 0;
@@ -676,7 +827,7 @@ class ZigKernelBridge {
     outputs: Float32Array,
     count: number,
   ): number {
-    if (count <= 0) return 0;
+    if (!Number.isInteger(count) || count <= 0) return 0;
     const wFloats = count * 70;
     const inFloats = count * 6;
     const outFloats = count * 4;
@@ -694,7 +845,7 @@ class ZigKernelBridge {
     const outBytes = outFloats * 4;
     this.ensureCapacity(wBytes + inBytes + hidBytes + outBytes);
 
-    const wPtr = SCRATCH_BASE_OFFSET;
+    const wPtr = this.scratchBase;
     const inPtr = wPtr + wBytes;
     const hidPtr = inPtr + inBytes;
     const outPtr = hidPtr + hidBytes;
@@ -724,12 +875,13 @@ class ZigKernelBridge {
     decay = 0.002,
   ): number {
     const matLen = dim * dim;
-    if (dim <= 0 || hebbian.length < matLen || hidden.length < dim) return 0;
+    if (!Number.isInteger(dim) || dim <= 0 || hebbian.length < matLen || hidden.length < dim)
+      return 0;
     const matBytes = matLen * 4;
     const hidBytes = dim * 4;
     this.ensureCapacity(matBytes + hidBytes);
 
-    const matPtr = SCRATCH_BASE_OFFSET;
+    const matPtr = this.scratchBase;
     const hidPtr = matPtr + matBytes;
 
     this.f32View.set(hebbian.subarray(0, matLen), matPtr >> 2);
@@ -743,7 +895,7 @@ class ZigKernelBridge {
   rosetteFnv1a64(payload: Uint8Array | string): bigint {
     const bytes = typeof payload === 'string' ? new TextEncoder().encode(payload) : payload;
     this.ensureCapacity(bytes.byteLength);
-    const ptr = SCRATCH_BASE_OFFSET;
+    const ptr = this.scratchBase;
     this.u8View.set(bytes, ptr);
     const signed = this.exports.cqm_rosette_fnv1a64(ptr, bytes.byteLength >>> 0);
     return BigInt.asUintN(64, signed);
@@ -784,6 +936,9 @@ class ZigKernelBridge {
     cInOut: Float64Array,
     dim: number,
   ): ZigEshkolDbspDeltaReport {
+    if (!Number.isFinite(dim) || dim < 1) {
+      return { frobeniusNormC: 0, linearTermNorm: 0, crossTermNorm: 0, exactnessResidual: 0 };
+    }
     const d = Math.max(1, Math.min(16, Math.floor(dim)));
     const cells = d * d;
     if (
@@ -799,7 +954,7 @@ class ZigKernelBridge {
     const metricsBytes = 32;
     this.ensureCapacity(matBytes * 5 + metricsBytes);
 
-    const aPtr = SCRATCH_BASE_OFFSET;
+    const aPtr = this.scratchBase;
     const bPtr = aPtr + matBytes;
     const daPtr = bPtr + matBytes;
     const dbPtr = daPtr + matBytes;
@@ -832,7 +987,7 @@ class ZigKernelBridge {
     b: BigInt64Array | readonly [bigint, bigint, bigint, bigint],
   ): ZigEshkolCyclotomic8Report {
     this.ensureCapacity(32 * 4);
-    const aPtr = SCRATCH_BASE_OFFSET;
+    const aPtr = this.scratchBase;
     const bPtr = aPtr + 32;
     const prodPtr = bPtr + 32;
     const metricsPtr = prodPtr + 32;
@@ -860,12 +1015,9 @@ class ZigKernelBridge {
 
   moonlabQwzChernFhs(mass: number, gridN = 12): ZigMoonlabQwzChernReport {
     this.ensureCapacity(32);
-    const metricsPtr = SCRATCH_BASE_OFFSET;
-    const chern = this.exports.cqm_moonlab_qwz_chern_fhs(
-      mass,
-      Math.max(6, Math.min(32, Math.floor(gridN))) >>> 0,
-      metricsPtr,
-    );
+    const metricsPtr = this.scratchBase;
+    const gn = Number.isFinite(gridN) ? Math.max(6, Math.min(32, Math.floor(gridN))) : 12;
+    const chern = this.exports.cqm_moonlab_qwz_chern_fhs(mass, gn >>> 0, metricsPtr);
     const mBase = metricsPtr >> 3;
     const quantizedChern = Math.round(chern) || 0;
     const topologicalPhase =
@@ -888,10 +1040,12 @@ class ZigKernelBridge {
     delta0 = 1.0,
   ): ZigLibirrepBdgSkyrmionReport {
     this.ensureCapacity(32);
-    const metricsPtr = SCRATCH_BASE_OFFSET;
+    const metricsPtr = this.scratchBase;
+    const gl = Number.isFinite(gridL) ? Math.max(6, Math.min(20, Math.floor(gridL))) : 12;
+    const qVal = Number.isFinite(chargeQ) ? Math.max(-4, Math.min(4, Math.trunc(chargeQ))) : 1;
     const mzmCount = this.exports.cqm_libirrep_bdg_skyrmion_mzm(
-      Math.max(6, Math.min(20, Math.floor(gridL))) >>> 0,
-      Math.max(-4, Math.min(4, Math.trunc(chargeQ))) | 0,
+      gl >>> 0,
+      qVal | 0,
       mu,
       jSd,
       delta0,
@@ -915,6 +1069,15 @@ class ZigKernelBridge {
     diagShift = 1e-2,
     learningRate = 0.05,
   ): ZigSbnnMinsrReport {
+    if (!Number.isFinite(nSamples) || !Number.isFinite(nParams) || nSamples < 2 || nParams < 1) {
+      return {
+        delta: new Float64Array(0),
+        meanEnergy: 0,
+        energyVariance: 0,
+        updateNorm: 0,
+        traceT: 0,
+      };
+    }
     const ns = Math.max(2, Math.min(8, Math.floor(nSamples)));
     const np = Math.max(1, Math.min(32, Math.floor(nParams)));
     const delta = new Float64Array(np);
@@ -927,7 +1090,7 @@ class ZigKernelBridge {
     const metricsBytes = 32;
     this.ensureCapacity(gradsBytes + energiesBytes + deltaBytes + metricsBytes);
 
-    const gradsPtr = SCRATCH_BASE_OFFSET;
+    const gradsPtr = this.scratchBase;
     const energiesPtr = gradsPtr + gradsBytes;
     const deltaPtr = energiesPtr + energiesBytes;
     const metricsPtr = deltaPtr + deltaBytes;
@@ -955,6 +1118,507 @@ class ZigKernelBridge {
       updateNorm,
       traceT: this.f64View[mBase + 3] ?? 0,
     };
+  }
+
+  catalyticProg5X7Stream(
+    frequencies: Int32Array,
+    modulus = 1000003n,
+    taus: readonly [bigint, bigint, bigint, bigint] = [424242n, 314159n, 271828n, 161803n],
+  ): ZigCatalyticProg5X7Report {
+    const count = frequencies.length;
+    if (count === 0) {
+      return {
+        momentModP: 0n,
+        r1Restored: true,
+        r2Restored: true,
+        r3Restored: true,
+        allCatalyticRestored: true,
+      };
+    }
+    const freqsBytes = (count * 4 + 7) & ~7;
+    const tausBytes = 32;
+    const metricsBytes = 32;
+    this.ensureCapacity(freqsBytes + tausBytes + metricsBytes);
+
+    const freqsPtr = this.scratchBase;
+    const tausPtr = freqsPtr + freqsBytes;
+    const metricsPtr = tausPtr + tausBytes;
+
+    this.i32View.set(frequencies, freqsPtr >> 2);
+    const tBase = tausPtr >> 3;
+    this.i64View[tBase] = taus[0];
+    this.i64View[tBase + 1] = taus[1];
+    this.i64View[tBase + 2] = taus[2];
+    this.i64View[tBase + 3] = taus[3];
+
+    const momentModP = this.exports.cqm_catalytic_prog5_x7_stream(
+      freqsPtr,
+      count >>> 0,
+      modulus,
+      tausPtr,
+      metricsPtr,
+    );
+
+    const mBase = metricsPtr >> 3;
+    const r1Restored = this.i64View[mBase + 1] === 1n;
+    const r2Restored = this.i64View[mBase + 2] === 1n;
+    const r3Restored = this.i64View[mBase + 3] === 1n;
+    return {
+      momentModP,
+      r1Restored,
+      r2Restored,
+      r3Restored,
+      allCatalyticRestored: r1Restored && r2Restored && r3Restored,
+    };
+  }
+
+  catalyticXorArenaFold(tau: Uint32Array, work: Uint32Array): ZigCatalyticXorArenaReport {
+    const len = Math.min(tau.length, work.length);
+    if (len === 0) {
+      return {
+        preHash: 0xcbf29ce484222325n,
+        foldedHash: 0xcbf29ce484222325n,
+        postHash: 0xcbf29ce484222325n,
+        restored: true,
+      };
+    }
+    const bufBytes = (len * 4 + 7) & ~7;
+    const metricsBytes = 32;
+    this.ensureCapacity(bufBytes * 2 + metricsBytes);
+
+    const tauPtr = this.scratchBase;
+    const workPtr = tauPtr + bufBytes;
+    const metricsPtr = workPtr + bufBytes;
+
+    this.u32View.set(tau.subarray(0, len), tauPtr >> 2);
+    this.u32View.set(work.subarray(0, len), workPtr >> 2);
+
+    this.exports.cqm_catalytic_xor_arena_fold(tauPtr, workPtr, len >>> 0, metricsPtr);
+
+    // Copy the uncomputed tau slice back into the caller's live buffer to prove in-place fidelity
+    tau.set(this.u32View.subarray(tauPtr >> 2, (tauPtr >> 2) + len), 0);
+
+    const mBase = metricsPtr >> 3;
+    const preHash = this.u64View[mBase] ?? 0n;
+    const foldedHash = this.u64View[mBase + 1] ?? 0n;
+    const postHash = this.u64View[mBase + 2] ?? 0n;
+    const restored = this.u64View[mBase + 3] === 1n && preHash === postHash;
+    return { preHash, foldedHash, postHash, restored };
+  }
+
+  instancedMatrixVitalsPack(
+    inTransforms: Float32Array,
+    inVitalsRaw: Float32Array,
+    outMatrices: Float32Array,
+    outVitals: Float32Array,
+    count: number,
+  ): number {
+    const n = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+    if (
+      n === 0 ||
+      inTransforms.length < n * 10 ||
+      inVitalsRaw.length < n * 5 ||
+      outMatrices.length < n * 16 ||
+      outVitals.length < n * 4
+    ) {
+      return 0;
+    }
+    const trBytes = n * 10 * 4;
+    const vrBytes = n * 5 * 4;
+    const matBytes = n * 16 * 4;
+    const vitBytes = n * 4 * 4;
+    this.ensureCapacity(trBytes + vrBytes + matBytes + vitBytes);
+
+    const trPtr = this.scratchBase;
+    const vrPtr = trPtr + trBytes;
+    const matPtr = vrPtr + vrBytes;
+    const vitPtr = matPtr + matBytes;
+
+    this.f32View.set(inTransforms.subarray(0, n * 10), trPtr >> 2);
+    this.f32View.set(inVitalsRaw.subarray(0, n * 5), vrPtr >> 2);
+
+    const written = this.exports.cqm_instanced_matrix_vitals_pack(
+      trPtr,
+      vrPtr,
+      matPtr,
+      vitPtr,
+      n >>> 0,
+    );
+
+    outMatrices.set(this.f32View.subarray(matPtr >> 2, (matPtr >> 2) + n * 16), 0);
+    outVitals.set(this.f32View.subarray(vitPtr >> 2, (vitPtr >> 2) + n * 4), 0);
+    return written;
+  }
+
+  grayScott9PtReactRgbaF32(
+    u: Float32Array,
+    v: Float32Array,
+    pixels: Uint8Array,
+    width: number,
+    height: number,
+    steps = 1,
+    du = 1.0,
+    dv = 0.5,
+    feed = 0.0545,
+    kill = 0.062,
+    react = 1.0,
+    dt = 1.0,
+  ): { meanV: number; peakV: number } {
+    const cells = width * height;
+    if (
+      !Number.isInteger(width) ||
+      !Number.isInteger(height) ||
+      width <= 0 ||
+      height <= 0 ||
+      cells <= 0 ||
+      u.length < cells ||
+      v.length < cells ||
+      pixels.length < cells * 4
+    ) {
+      return { meanV: 0, peakV: 0 };
+    }
+    const bytesPerGrid = cells * 4;
+    const rgbaBytes = cells * 4;
+    const statsBytes = 16;
+    this.ensureCapacity(bytesPerGrid * 4 + rgbaBytes + statsBytes);
+
+    const uPtr = this.scratchBase;
+    const vPtr = uPtr + bytesPerGrid;
+    const uScratchPtr = vPtr + bytesPerGrid;
+    const vScratchPtr = uScratchPtr + bytesPerGrid;
+    const rgbaOutPtr = vScratchPtr + bytesPerGrid;
+    const statsPtr = rgbaOutPtr + rgbaBytes;
+
+    this.f32View.set(u.subarray(0, cells), uPtr >> 2);
+    this.f32View.set(v.subarray(0, cells), vPtr >> 2);
+
+    this.exports.cqm_gray_scott_9pt_react_rgba_f32(
+      uPtr,
+      vPtr,
+      uScratchPtr,
+      vScratchPtr,
+      rgbaOutPtr,
+      width >>> 0,
+      height >>> 0,
+      Math.max(1, steps) >>> 0,
+      du,
+      dv,
+      feed,
+      kill,
+      react,
+      dt,
+      statsPtr,
+    );
+
+    u.set(this.f32View.subarray(uPtr >> 2, (uPtr >> 2) + cells));
+    v.set(this.f32View.subarray(vPtr >> 2, (vPtr >> 2) + cells));
+    pixels.set(this.u8View.subarray(rgbaOutPtr, rgbaOutPtr + rgbaBytes));
+
+    const meanV = this.f32View[statsPtr >> 2] ?? 0;
+    const peakV = this.f32View[(statsPtr >> 2) + 1] ?? 0;
+    return { meanV, peakV };
+  }
+
+  socialScanRange(
+    from: number,
+    to: number,
+    n: number,
+    dim: number,
+    radius: number,
+    cell: number,
+    origin: number,
+    budget: number,
+    px: Float32Array,
+    py: Float32Array,
+    pz: Float32Array,
+    group: Int32Array,
+    type: Int32Array,
+    energy: Float32Array,
+    alive: Uint8Array,
+    hostile: Uint8Array,
+    shelter: Uint8Array,
+    cellStart: Int32Array,
+    cellItems: Int32Array,
+    outNear: Int32Array,
+    outNearD2: Float32Array,
+    outKin: Int32Array,
+    outKinD2: Float32Array,
+    outSameType: Int32Array,
+    outSameTypeD2: Float32Array,
+    outFedKin: Int32Array,
+    outFedKinEnergy: Float32Array,
+    outCount: Int32Array,
+    outKinCount: Int32Array,
+    outThreatX: Float32Array,
+    outThreatZ: Float32Array,
+    outThreatCount: Int32Array,
+    outOffset = from,
+  ): boolean {
+    const count = to - from;
+    if (
+      !Number.isInteger(from) ||
+      !Number.isInteger(to) ||
+      !Number.isInteger(n) ||
+      !Number.isInteger(dim) ||
+      !Number.isFinite(cell) ||
+      count <= 0 ||
+      from < 0 ||
+      to > n ||
+      n <= 0 ||
+      dim <= 0 ||
+      cell <= 0
+    )
+      return false;
+    const align8 = (b: number): number => (b + 7) & ~7;
+    const n4 = align8(n * 4);
+    const n1 = align8(n);
+    const csBytes = align8((dim * dim + 1) * 4);
+    const c4 = align8(count * 4);
+    const c12 = align8(count * 12);
+
+    let cursor = this.scratchBase;
+    const alloc = (bytes: number): number => {
+      const p = cursor;
+      cursor += bytes;
+      return p;
+    };
+    const pxPtr = alloc(n4);
+    const pyPtr = alloc(n4);
+    const pzPtr = alloc(n4);
+    const groupPtr = alloc(n4);
+    const typePtr = alloc(n4);
+    const energyPtr = alloc(n4);
+    const alivePtr = alloc(n1);
+    const hostilePtr = alloc(n1);
+    const shelterPtr = alloc(n1);
+    const cellStartPtr = alloc(csBytes);
+    const cellItemsPtr = alloc(n4);
+    const outNearPtr = alloc(c12);
+    const outNearD2Ptr = alloc(c12);
+    const outKinPtr = alloc(c4);
+    const outKinD2Ptr = alloc(c4);
+    const outSameTypePtr = alloc(c4);
+    const outSameTypeD2Ptr = alloc(c4);
+    const outFedKinPtr = alloc(c4);
+    const outFedKinEnergyPtr = alloc(c4);
+    const outCountPtr = alloc(c4);
+    const outKinCountPtr = alloc(c4);
+    const outThreatXPtr = alloc(c4);
+    const outThreatZPtr = alloc(c4);
+    const outThreatCountPtr = alloc(c4);
+
+    this.ensureCapacity(cursor - this.scratchBase);
+
+    this.f32View.set(px.subarray(0, n), pxPtr >> 2);
+    this.f32View.set(py.subarray(0, n), pyPtr >> 2);
+    this.f32View.set(pz.subarray(0, n), pzPtr >> 2);
+    this.i32View.set(group.subarray(0, n), groupPtr >> 2);
+    this.i32View.set(type.subarray(0, n), typePtr >> 2);
+    this.f32View.set(energy.subarray(0, n), energyPtr >> 2);
+    this.u8View.set(alive.subarray(0, n), alivePtr);
+    this.u8View.set(hostile.subarray(0, n), hostilePtr);
+    this.u8View.set(shelter.subarray(0, n), shelterPtr);
+    this.i32View.set(cellStart.subarray(0, dim * dim + 1), cellStartPtr >> 2);
+    this.i32View.set(cellItems.subarray(0, n), cellItemsPtr >> 2);
+
+    const processed = this.exports.cqm_social_scan_range(
+      from >>> 0,
+      to >>> 0,
+      dim >>> 0,
+      radius,
+      cell,
+      origin,
+      budget >>> 0,
+      pxPtr,
+      pyPtr,
+      pzPtr,
+      groupPtr,
+      typePtr,
+      energyPtr,
+      alivePtr,
+      hostilePtr,
+      shelterPtr,
+      cellStartPtr,
+      cellItemsPtr,
+      outNearPtr,
+      outNearD2Ptr,
+      outKinPtr,
+      outKinD2Ptr,
+      outSameTypePtr,
+      outSameTypeD2Ptr,
+      outFedKinPtr,
+      outFedKinEnergyPtr,
+      outCountPtr,
+      outKinCountPtr,
+      outThreatXPtr,
+      outThreatZPtr,
+      outThreatCountPtr,
+    );
+    if (processed !== count) return false;
+
+    const nearBase = outOffset * 3;
+    outNear.set(this.i32View.subarray(outNearPtr >> 2, (outNearPtr >> 2) + count * 3), nearBase);
+    outNearD2.set(
+      this.f32View.subarray(outNearD2Ptr >> 2, (outNearD2Ptr >> 2) + count * 3),
+      nearBase,
+    );
+    outKin.set(this.i32View.subarray(outKinPtr >> 2, (outKinPtr >> 2) + count), outOffset);
+    outKinD2.set(this.f32View.subarray(outKinD2Ptr >> 2, (outKinD2Ptr >> 2) + count), outOffset);
+    outSameType.set(
+      this.i32View.subarray(outSameTypePtr >> 2, (outSameTypePtr >> 2) + count),
+      outOffset,
+    );
+    outSameTypeD2.set(
+      this.f32View.subarray(outSameTypeD2Ptr >> 2, (outSameTypeD2Ptr >> 2) + count),
+      outOffset,
+    );
+    outFedKin.set(this.i32View.subarray(outFedKinPtr >> 2, (outFedKinPtr >> 2) + count), outOffset);
+    outFedKinEnergy.set(
+      this.f32View.subarray(outFedKinEnergyPtr >> 2, (outFedKinEnergyPtr >> 2) + count),
+      outOffset,
+    );
+    outCount.set(this.i32View.subarray(outCountPtr >> 2, (outCountPtr >> 2) + count), outOffset);
+    outKinCount.set(
+      this.i32View.subarray(outKinCountPtr >> 2, (outKinCountPtr >> 2) + count),
+      outOffset,
+    );
+    outThreatX.set(
+      this.f32View.subarray(outThreatXPtr >> 2, (outThreatXPtr >> 2) + count),
+      outOffset,
+    );
+    outThreatZ.set(
+      this.f32View.subarray(outThreatZPtr >> 2, (outThreatZPtr >> 2) + count),
+      outOffset,
+    );
+    outThreatCount.set(
+      this.i32View.subarray(outThreatCountPtr >> 2, (outThreatCountPtr >> 2) + count),
+      outOffset,
+    );
+    return true;
+  }
+
+  connectomeStep(
+    n: number,
+    flatDim: number,
+    flatHalf: number,
+    cellSize: number,
+    linkRadius: number,
+    linkReach2: number,
+    maxLinks: number,
+    actStep: number,
+    actMax: number,
+    mutateAct: boolean,
+    drawWeb: boolean,
+    px: Float64Array,
+    py: Float64Array,
+    pz: Float64Array,
+    nw: Float64Array,
+    actPrev: Float64Array,
+    ecoId: Float64Array,
+    commHue: Float32Array,
+    cellOffset: Int32Array,
+    cellLen: Int32Array,
+    cellItems: Int32Array,
+    outActDelta: Float32Array,
+    outPairs: Uint32Array,
+    outLinkData: Float32Array,
+  ): { linkCount: number; pairCount: number } {
+    if (
+      !Number.isInteger(n) ||
+      !Number.isInteger(flatDim) ||
+      !Number.isInteger(maxLinks) ||
+      !Number.isFinite(cellSize) ||
+      n <= 0 ||
+      flatDim <= 0 ||
+      cellSize <= 0 ||
+      maxLinks <= 0
+    )
+      return { linkCount: 0, pairCount: 0 };
+    const align8 = (b: number): number => (b + 7) & ~7;
+    const n8 = align8(n * 8);
+    const n4 = align8(n * 4);
+    const gridCells = flatDim * flatDim;
+    const g4 = align8(gridCells * 4);
+    const pairsBytes = align8(maxLinks * 2 * 4);
+    const linkDataBytes = drawWeb ? align8(maxLinks * 11 * 4) : 64;
+
+    let cursor = this.scratchBase;
+    const alloc = (bytes: number): number => {
+      const p = cursor;
+      cursor += bytes;
+      return p;
+    };
+    const pxPtr = alloc(n8);
+    const pyPtr = alloc(n8);
+    const pzPtr = alloc(n8);
+    const nwPtr = alloc(n8);
+    const actPrevPtr = alloc(n8);
+    const ecoIdPtr = alloc(n8);
+    const outActDeltaPtr = alloc(n4);
+    const commHuePtr = alloc(n4);
+    const cellOffsetPtr = alloc(g4);
+    const cellLenPtr = alloc(g4);
+    const cellItemsPtr = alloc(n4);
+    const outPairsPtr = alloc(pairsBytes);
+    const outLinkDataPtr = alloc(linkDataBytes);
+    const outCountsPtr = alloc(16);
+
+    this.ensureCapacity(cursor - this.scratchBase);
+
+    this.f64View.set(px.subarray(0, n), pxPtr >> 3);
+    this.f64View.set(py.subarray(0, n), pyPtr >> 3);
+    this.f64View.set(pz.subarray(0, n), pzPtr >> 3);
+    this.f64View.set(nw.subarray(0, n), nwPtr >> 3);
+    this.f64View.set(actPrev.subarray(0, n), actPrevPtr >> 3);
+    this.f64View.set(ecoId.subarray(0, n), ecoIdPtr >> 3);
+    this.f32View.set(commHue.subarray(0, n), commHuePtr >> 2);
+    this.i32View.set(cellOffset.subarray(0, gridCells), cellOffsetPtr >> 2);
+    this.i32View.set(cellLen.subarray(0, gridCells), cellLenPtr >> 2);
+    this.i32View.set(cellItems.subarray(0, n), cellItemsPtr >> 2);
+
+    this.exports.cqm_connectome_step(
+      n >>> 0,
+      flatDim >>> 0,
+      flatHalf | 0,
+      cellSize,
+      linkRadius,
+      linkReach2,
+      maxLinks >>> 0,
+      actStep,
+      actMax,
+      mutateAct ? 1 : 0,
+      drawWeb ? 1 : 0,
+      pxPtr,
+      pyPtr,
+      pzPtr,
+      nwPtr,
+      actPrevPtr,
+      ecoIdPtr,
+      commHuePtr,
+      cellOffsetPtr,
+      cellLenPtr,
+      cellItemsPtr,
+      outActDeltaPtr,
+      outPairsPtr,
+      outLinkDataPtr,
+      outCountsPtr,
+    );
+
+    const linkCount = this.u32View[outCountsPtr >> 2] ?? 0;
+    const pairCount = this.u32View[(outCountsPtr >> 2) + 1] ?? 0;
+    if (mutateAct) {
+      outActDelta.set(this.f32View.subarray(outActDeltaPtr >> 2, (outActDeltaPtr >> 2) + n), 0);
+    }
+    if (pairCount > 0) {
+      outPairs.set(this.u32View.subarray(outPairsPtr >> 2, (outPairsPtr >> 2) + pairCount * 2), 0);
+    }
+    if (drawWeb && linkCount > 0) {
+      outLinkData.set(
+        this.f32View.subarray(outLinkDataPtr >> 2, (outLinkDataPtr >> 2) + linkCount * 11),
+        0,
+      );
+    }
+    return { linkCount, pairCount };
   }
 }
 
@@ -1183,40 +1847,203 @@ export function zigSbnnMinsrStep(
   );
 }
 
+export function zigCatalyticProg5X7Stream(
+  frequencies: Int32Array,
+  modulus = 1000003n,
+  taus: readonly [bigint, bigint, bigint, bigint] = [424242n, 314159n, 271828n, 161803n],
+): ZigCatalyticProg5X7Report {
+  return getZigKernelBridge().catalyticProg5X7Stream(frequencies, modulus, taus);
+}
+
+export function zigCatalyticXorArenaFold(
+  tau: Uint32Array,
+  work: Uint32Array,
+): ZigCatalyticXorArenaReport {
+  return getZigKernelBridge().catalyticXorArenaFold(tau, work);
+}
+
+export function zigInstancedMatrixVitalsPack(
+  inTransforms: Float32Array,
+  inVitalsRaw: Float32Array,
+  outMatrices: Float32Array,
+  outVitals: Float32Array,
+  count: number,
+): number {
+  return getZigKernelBridge().instancedMatrixVitalsPack(
+    inTransforms,
+    inVitalsRaw,
+    outMatrices,
+    outVitals,
+    count,
+  );
+}
+
+export function zigGrayScott9PtReactRgbaF32(
+  u: Float32Array,
+  v: Float32Array,
+  pixels: Uint8Array,
+  width: number,
+  height: number,
+  steps = 1,
+  du = 1.0,
+  dv = 0.5,
+  feed = 0.0545,
+  kill = 0.062,
+  react = 1.0,
+  dt = 1.0,
+): { meanV: number; peakV: number } {
+  return getZigKernelBridge().grayScott9PtReactRgbaF32(
+    u,
+    v,
+    pixels,
+    width,
+    height,
+    steps,
+    du,
+    dv,
+    feed,
+    kill,
+    react,
+    dt,
+  );
+}
+
+export function zigSocialScanRange(
+  from: number,
+  to: number,
+  n: number,
+  dim: number,
+  radius: number,
+  cell: number,
+  origin: number,
+  budget: number,
+  px: Float32Array,
+  py: Float32Array,
+  pz: Float32Array,
+  group: Int32Array,
+  type: Int32Array,
+  energy: Float32Array,
+  alive: Uint8Array,
+  hostile: Uint8Array,
+  shelter: Uint8Array,
+  cellStart: Int32Array,
+  cellItems: Int32Array,
+  outNear: Int32Array,
+  outNearD2: Float32Array,
+  outKin: Int32Array,
+  outKinD2: Float32Array,
+  outSameType: Int32Array,
+  outSameTypeD2: Float32Array,
+  outFedKin: Int32Array,
+  outFedKinEnergy: Float32Array,
+  outCount: Int32Array,
+  outKinCount: Int32Array,
+  outThreatX: Float32Array,
+  outThreatZ: Float32Array,
+  outThreatCount: Int32Array,
+  outOffset = from,
+): boolean {
+  return getZigKernelBridge().socialScanRange(
+    from,
+    to,
+    n,
+    dim,
+    radius,
+    cell,
+    origin,
+    budget,
+    px,
+    py,
+    pz,
+    group,
+    type,
+    energy,
+    alive,
+    hostile,
+    shelter,
+    cellStart,
+    cellItems,
+    outNear,
+    outNearD2,
+    outKin,
+    outKinD2,
+    outSameType,
+    outSameTypeD2,
+    outFedKin,
+    outFedKinEnergy,
+    outCount,
+    outKinCount,
+    outThreatX,
+    outThreatZ,
+    outThreatCount,
+    outOffset,
+  );
+}
+
+export function zigConnectomeStep(
+  n: number,
+  flatDim: number,
+  flatHalf: number,
+  cellSize: number,
+  linkRadius: number,
+  linkReach2: number,
+  maxLinks: number,
+  actStep: number,
+  actMax: number,
+  mutateAct: boolean,
+  drawWeb: boolean,
+  px: Float64Array,
+  py: Float64Array,
+  pz: Float64Array,
+  nw: Float64Array,
+  actPrev: Float64Array,
+  ecoId: Float64Array,
+  commHue: Float32Array,
+  cellOffset: Int32Array,
+  cellLen: Int32Array,
+  cellItems: Int32Array,
+  outActDelta: Float32Array,
+  outPairs: Uint32Array,
+  outLinkData: Float32Array,
+): { linkCount: number; pairCount: number } {
+  return getZigKernelBridge().connectomeStep(
+    n,
+    flatDim,
+    flatHalf,
+    cellSize,
+    linkRadius,
+    linkReach2,
+    maxLinks,
+    actStep,
+    actMax,
+    mutateAct,
+    drawWeb,
+    px,
+    py,
+    pz,
+    nw,
+    actPrev,
+    ecoId,
+    commHue,
+    cellOffset,
+    cellLen,
+    cellItems,
+    outActDelta,
+    outPairs,
+    outLinkData,
+  );
+}
+
 export function getZigKernelReceipt(): ZigKernelReceipt {
   const bridge = getZigKernelBridge();
+  const ready = ZIG_EXPORT_NAMES.every(
+    (name) => typeof (bridge.exports as unknown as Record<string, unknown>)[name] === 'function',
+  );
   return {
     compilerVersion: CQM_ZIG_COMPILER_VERSION,
     wasmByteLength: CQM_ZIG_WASM_BYTE_LENGTH,
     wasmSha256: CQM_ZIG_WASM_SHA256,
-    exports: [
-      'cqm_gray_scott_step',
-      'cqm_gray_scott_step_rgba_f32',
-      'cqm_tdse_step',
-      'cqm_qgt_fubini_study',
-      'cqm_qgtl_full_tensor_2d',
-      'cqm_moonlab_ising_anneal',
-      'cqm_qrng_quantum_chaos_step',
-      'cqm_eshkol_taylor_diff',
-      'cqm_entity_brain_batch_forward',
-      'cqm_glyph_hebbian_step',
-      'cqm_rosette_fnv1a64',
-      'cqm_pq_wire_bytes',
-      'cqm_georefine_verify_frame',
-      'cqm_eshkol_dbsp_delta_gemm',
-      'cqm_eshkol_cyclotomic8_mul',
-      'cqm_moonlab_qwz_chern_fhs',
-      'cqm_libirrep_bdg_skyrmion_mzm',
-      'cqm_sbnn_minsr_step',
-    ],
-    ready:
-      typeof bridge.exports.cqm_gray_scott_step === 'function' &&
-      typeof bridge.exports.cqm_moonlab_ising_anneal === 'function' &&
-      typeof bridge.exports.cqm_qgtl_full_tensor_2d === 'function' &&
-      typeof bridge.exports.cqm_eshkol_dbsp_delta_gemm === 'function' &&
-      typeof bridge.exports.cqm_eshkol_cyclotomic8_mul === 'function' &&
-      typeof bridge.exports.cqm_moonlab_qwz_chern_fhs === 'function' &&
-      typeof bridge.exports.cqm_libirrep_bdg_skyrmion_mzm === 'function' &&
-      typeof bridge.exports.cqm_sbnn_minsr_step === 'function',
+    exports: [...ZIG_EXPORT_NAMES],
+    ready,
   };
 }

@@ -8,7 +8,7 @@ varying vec3 vWorldPosition;
 void main() {
   vec4 worldPosition = modelMatrix * vec4(position, 1.0);
   vWorldPosition = worldPosition.xyz;
-  vNormal = normalize(normalMatrix * normal);
+  vNormal = normalize(mat3(modelMatrix) * normal);
   vViewPosition = cameraPosition - worldPosition.xyz;
   gl_Position = projectionMatrix * viewMatrix * worldPosition;
 }
@@ -94,7 +94,7 @@ float shBand(vec3 n, float t) {
 void main() {
   vec3 normal = normalize(vNormal);
   vec3 view = normalize(vViewPosition);
-  float fresnel = pow(1.0 - abs(dot(view, normal)), 3.0);
+  float fresnel = pow(max(1.0 - abs(dot(view, normal)), 0.0), 3.0);
 
   float t = uTime;
   float pwr = uPower * 0.00015;

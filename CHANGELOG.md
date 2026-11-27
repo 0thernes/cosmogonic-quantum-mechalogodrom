@@ -9,8 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Catalytic Computing & Zig 0.17.0 SIMD128 WebAssembly Acceleration (26 Kernels):**
+  - Added `src/math/catalytic-register.ts` and `tests/catalytic-register.test.ts` implementing exact-arithmetic passive catalytic register programs (`T1` digit-sum dichotomy, `T2` characteristic-2 bilinear Frobenius collapse, `T3a`–`T3g` 3-register Pascal-row shear loops `prog4_x5`..`prog9_x15`, `T3i` 4-register streaming frequency moments, `T4` balanced multilinear product, and `CatalyticXorArena` reversible in-place memory borrowing) adapted from `0thernes/catalytic-register-frontiers` (Zenodo `10.5281/zenodo.24517198`).
+  - Enabled WebAssembly `simd128` + `bulk_memory` + `ReleaseFast -fstrip` in `zig/build.zig` and `scripts/build-zig.ts` (`67,623 B` `zig/zig-out/cqm_kernels.wasm`, 26 exported kernels including `cqm_catalytic_pass3_shear`, `cqm_catalytic_xor_arena_step`, `cqm_catalytic_prog5_x7_stream`, `cqm_catalytic_xor_arena_fold`, `cqm_instanced_matrix_vitals_pack`, `cqm_social_scan_range`, `cqm_gray_scott_9pt_react_rgba_f32`, and `cqm_connectome_step`; `14/14` native Zig tests passing).
+  - Added in-repo zero-Mathlib Lean `4.35.0` formalization (`lean/Challenge.lean`, `lean/Solution.lean`, `lean/VerifyAxioms.lean`, `lean/Cqm/*.lean`, `lean/formalization.yaml`, `lean/results/six_kernel_audit.txt`) proving 11 discrete invariants (`C1`–`C11`) plus concrete non-vacuity witnesses (`nonvac_all_cqm_hypotheses`) with zero `sorry`, strictly standard axioms `[propext, Classical.choice, Quot.sound]`, accepted by 5 distinct Lean kernel implementations across 6 completed runs (discrete models only; does not verify WebGL, JS IEEE-754, Zig LLVM, or consciousness).
+  - Added Build Standard for LLMs v1.2.0 and Defensible Independent AI Research Playbook v1.3 artifacts (`VERSION`, `CITATION.cff`, `SUPPORT.md`, `ROADMAP.md`, `REPLICATION.md`, `DEVIATIONS.md`, `GEMINI.md`, `llms.txt`, `.cursor/rules/build-standard.mdc`, `.env.example`, `.github/labels.tsv`, `justfile`, `repo.yaml`, `repo-standard.schema.json`, `data/MANIFEST.sha256`, `docs/architecture.md`, `docs/benchmarks.md`, `docs/configuration.md`, `docs/operations.md`, `docs/preregistration.md`, `docs/ai.md`, `docs/upgrading.md`, `docs/faq.md`, `docs/glossary.md`, `docs/threat-model.md`, `docs/run-log.md`, `docs/media/social-preview.svg`, `docs/reviews/2026-11-26-hardening-audit.md`, `examples/catalytic-and-wasm.ts`, `evals/run-evals.ts`, `paper/main.tex`, `paper/dist/Donahue_2026_cqm_catalytic_wasm_architecture.pdf`, and `scripts/Audit-Repo.ps1`), achieving `100.0%` (`81/81` Structure/Completion, `36/36` Core) on `Audit-Repo.ps1`.
+
 ### Changed
 
+- **Zero-Degradation CPU/GPU Hot-Path Optimization & 2026-11-26 Statement Audit ERRATA Resolution:**
+  - Deployed flat `128x128` `SpatialHash`, Zig WASM `Connectome.update` (`170.16 -> 9.48 ms` at 10k) and `scanSocialRange` (`24.49 -> 9.81 ms` solo; 8-core SAB `EntityManager.update` `61.3 -> 14.6 ms` at 10k / `33.7 -> 7.8 ms` at 5k), zero-allocation `decideFactionInto()` in `src/sim/factions.ts`, single `e.rotation.set(...)` in `src/sim/entities.ts`, pre-allocated `GlyphBrain` subarray views, unrolled `EntityBrainField.forwardFp32`, flat `geoIdTable` in `InstancedEntityRenderer.sync`, and `SuperMind.archonSummary()`.
+  - Consolidated WebGL PBR shader program cache keys (`godjewel_v1`, `monolithSkinV109` via uniform `uMonoHue`, `cqmLivingGroundV1`, `alienVegetationV1`) and added `PostFx.needsComposer` idle passthrough bypass (`src/core/postfx.ts`, `src/core/engine.ts`).
+  - Resolved editable items 2, 3, and 4 of `ERRATA.md` in `LICENSE` line 3, `package.json`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `README.zh-CN.md`, and `.memory/preferences-2026-06-26.md`, and added explicit falsification criteria to `CLAIMS.md`.
 - **Claim documents corrected to match the 2026-11-26 statement audit**
   ([audit log](https://github.com/0thernes/0thernes-research-archive/blob/main/docs/reviews/2026-11-26-statement-audit.md)).
   Added `CLAIMS.md`, `LIMITATIONS.md` and `ERRATA.md`. The README now describes the A-Life PDF as a

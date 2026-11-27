@@ -53,11 +53,12 @@ const STYLE = `
   transition:background .15s,color .15s,border-color .15s}
 .cqm-hero-min:hover,.cqm-hero-close:hover{background:rgba(50,32,95,.75);color:#fff;border-color:rgba(150,120,255,.75)}
 .cqm-hero-vitals{display:flex;align-items:center;gap:12px;width:100%;flex-wrap:wrap;flex:0 0 auto}
-@media (max-width:599px){#cqm-hero{left:6px;right:6px;top:calc(52px + env(safe-area-inset-top,0px));font-size:11px;max-height:58vh}}
-@media (max-width:640px){#cqm-hero{left:4px;right:4px;top:calc(48px + env(safe-area-inset-top,0px));font-size:11px}}
+@media (max-width:599px){#cqm-hero{left:6px;right:6px;width:auto;top:calc(52px + env(safe-area-inset-top,0px));font-size:11px;max-height:58vh;transform:translateY(-150%)}#cqm-hero.on{transform:translateY(0)}}
+@media (max-width:640px){#cqm-hero{left:4px;right:4px;width:auto;top:calc(48px + env(safe-area-inset-top,0px));font-size:11px;transform:translateY(-150%)}#cqm-hero.on{transform:translateY(0)}}
 @media (min-width:769px) and (max-width:1400px){
-  #cqm-hero{left:calc(clamp(120px,20vw,190px) + 10px);right:calc(clamp(120px,22vw,210px) + 10px);
-    top:calc(42px + env(safe-area-inset-top,0px));max-height:min(45vh,350px);font-size:12px}
+  #cqm-hero{left:calc(clamp(120px,20vw,190px) + 10px);right:calc(clamp(120px,22vw,210px) + 10px);width:auto;
+    top:calc(42px + env(safe-area-inset-top,0px));max-height:min(45vh,350px);font-size:12px;transform:translateY(-150%)}
+  #cqm-hero.on{transform:translateY(0)}
   .cqm-hero-box{padding:10px 14px;gap:10px;max-width:100%}
   .cqm-hero-r{gap:8px}
   .cqm-hero-bar{min-width:100px}
@@ -76,11 +77,13 @@ const STYLE = `
 /* V101: tablet landscape 600-1400px — same column values as app.css (already set above for 769-1400).
    For 600-768px tablets, match the same clamp values so the HUD sits between the grid columns. */
 @media (min-width:600px) and (max-width:768px) and (orientation:landscape){
-  #cqm-hero{left:50%;top:4px;max-height:none;overflow:hidden}
+  #cqm-hero{left:50%;right:auto;width:min(94vw,760px);top:4px;max-height:none;overflow:hidden;transform:translate(-50%,-150%)}
+  #cqm-hero.on{transform:translate(-50%,0)}
 }
 /* V100: very narrow landscape (rotated phone / small tablet) — stack vertically, don't overlap */
 @media (max-height:520px) and (orientation:landscape){
-  #cqm-hero{left:50%;top:3px;font-size:10px;max-height:none;overflow:hidden}
+  #cqm-hero{left:50%;right:auto;width:min(94vw,760px);top:3px;font-size:10px;max-height:none;overflow:hidden;transform:translate(-50%,-150%)}
+  #cqm-hero.on{transform:translate(-50%,0)}
   .cqm-hero-box{padding:8px 10px;gap:8px}
   .cqm-hero-r{gap:6px}
 }

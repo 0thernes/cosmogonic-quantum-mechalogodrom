@@ -143,6 +143,16 @@ describe('ai-sandbox: command gate is default-deny and write-free', () => {
     'git log -1p', // combined short flag -1p emits full patch history
     'git log -p1', // combined short flag -p1 emits full patch history
     'git reflog -p', // reflog with -p emits full patch history
+    // hardening cycle 2 — sandbox bypass vectors:
+    'git grep --no-index KEY package.json', // --no-index reads untracked / outside files
+    'git grep --untracked KEY', // --untracked searches untracked secrets
+    'git grep --regexp=KEY --no-index package.json', // combined flag + --no-index
+    'git show', // bare git show defaults to HEAD full patch
+    'file -f .env', // file -f reads pathnames from blocked secret file
+    'file -f.env', // attached short flag form
+    'file -m .env package.json', // magic file read from blocked secret file
+    'file --files-from=.env', // long form files-from
+    'file --magic-file=.env package.json', // long form magic-file
   ];
   for (const cmd of denied) {
     test(`denies: ${cmd}`, async () => {

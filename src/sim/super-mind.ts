@@ -1127,6 +1127,30 @@ export class SuperMind {
     return view;
   }
 
+  /**
+   * Lightweight O(1) summary for non-prime Archons (i = 1..4) in `World.pushPanels()`,
+   * returning the exact `plan`, `emotion`, `consciousness`, and `metacog.confidence` fields
+   * consumed by `archonInfos` without running the full 6-qubit QGT + 4,096-Pauli-magic scan
+   * or cloning 19 typed arrays that only the PRIME (i = 0) observatory consumes.
+   */
+  archonSummary(): {
+    readonly plan: SuperPlan;
+    readonly emotion: {
+      readonly valence: number;
+      readonly arousal: number;
+      readonly dominance: number;
+    };
+    readonly consciousness: Readonly<Consciousness>;
+    readonly confidence: number;
+  } {
+    return {
+      plan: this.plan,
+      emotion: { valence: this.valence, arousal: this.arousal, dominance: this.dominance },
+      consciousness: this.cons,
+      confidence: this.metacog.snapshot().confidence,
+    };
+  }
+
   /** Deterministic, reproducible noise into `this.noise` (the Creativity-Machine perturbation). */
   private fillNoise(): void {
     for (let i = 0; i < NOISE; i++) {
@@ -1166,17 +1190,17 @@ export class SuperMind {
     // Shallow copy so twin minds / reused percept literals stay bit-identical (topdown.apply mutates).
     // Copied field by field into a per-mind buffer (think reads only these eleven fields of it).
     const wp = this.wpBuf;
-    wp.energy = p.energy;
-    wp.threat = p.threat;
-    wp.crowding = p.crowding;
-    wp.chaos = p.chaos;
-    wp.wealthRel = p.wealthRel;
-    wp.preyClose = p.preyClose;
-    wp.rivalClose = p.rivalClose;
-    wp.pull = p.pull;
-    wp.light = p.light;
-    wp.sound = p.sound;
-    wp.phase = p.phase;
+    wp.energy = Number.isFinite(p.energy) ? p.energy : 0;
+    wp.threat = Number.isFinite(p.threat) ? p.threat : 0;
+    wp.crowding = Number.isFinite(p.crowding) ? p.crowding : 0;
+    wp.chaos = Number.isFinite(p.chaos) ? p.chaos : 0;
+    wp.wealthRel = Number.isFinite(p.wealthRel) ? p.wealthRel : 0;
+    wp.preyClose = Number.isFinite(p.preyClose) ? p.preyClose : 0;
+    wp.rivalClose = Number.isFinite(p.rivalClose) ? p.rivalClose : 0;
+    wp.pull = Number.isFinite(p.pull) ? p.pull : 0;
+    wp.light = Number.isFinite(p.light) ? p.light : 0;
+    wp.sound = Number.isFinite(p.sound) ? p.sound : 0;
+    wp.phase = Number.isFinite(p.phase) ? p.phase : 0;
     const thinkDepths = mode === 'echo' ? 1 : SUPER_DEPTHS;
     const thinkVariants = mode === 'echo' ? 1 : SUPER_VARIANTS;
     // HOT-1: close the generative loop — last beat's top-down bias shapes this beat's percept.
@@ -2266,7 +2290,10 @@ export class SuperMind {
 
     // Publish one completed cognition sample. O(SENSE + plans + organs + candidates) capture above;
     // fixed storage, no new RNG draws, and no wall-clock sampling or per-beat telemetry allocation.
-    for (const key of OBSERVATORY_PERCEPT_KEYS) this.observedPercept[key] = p[key];
+    for (const key of OBSERVATORY_PERCEPT_KEYS) {
+      const rawVal = p[key];
+      this.observedPercept[key] = Number.isFinite(rawVal) ? rawVal : 0;
+    }
     this.observedDrives.move.x = act[0] ?? 0;
     this.observedDrives.move.y = act[1] ?? 0;
     this.observedDrives.move.z = act[2] ?? 0;

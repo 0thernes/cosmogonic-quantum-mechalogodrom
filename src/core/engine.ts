@@ -182,7 +182,7 @@ export class Engine {
     // Run the post-FX composer when it is not explicitly suspended OR a singularity's gravitational
     // lens is active. In normal runtime the frame monitor keeps this unsuspended at full fidelity.
     const fx = this.fx;
-    if (fx && postFxShouldRender(this.fxSuspended, fx.lensActive)) {
+    if (fx && fx.needsComposer && postFxShouldRender(this.fxSuspended, fx.lensActive)) {
       try {
         fx.render();
         return;

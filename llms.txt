@@ -1,0 +1,15 @@
+# Cosmogonic Quantum Mechalogodrom (CQM)
+
+> Experimental artificial-life simulation platform for embodied synthetic cognition, procedural morphogenesis, and catalytic/quantum-inspired mathematical substrates (TypeScript + Bun + Three.js + Zig 0.17.0 WebAssembly + C++20 native engine).
+
+## Core Entry Points
+
+- [README.md](./README.md): Project overview, usage, scripts, and CQM-25 capability framework.
+- [AGENTS.md](./AGENTS.md): Canonical agent steering instructions and operational laws.
+- [CLAIMS.md](./CLAIMS.md): Explicit positive claims, non-claims, and falsification criteria (2026-11-26 statement audit).
+- [LIMITATIONS.md](./LIMITATIONS.md): Methodological, simulation, and documentation limitations.
+- [ERRATA.md](./ERRATA.md): Known errata in frozen artifacts and resolved metadata corrections.
+- [REPLICATION.md](./REPLICATION.md): One-command reproduction (`bun run check`) and claim-to-command verification table.
+- [docs/architecture.md](./docs/architecture.md): Architecture overview and module boundaries.
+- [docs/MODULE-CONTRACTS-2026-06-26.md](./docs/MODULE-CONTRACTS-2026-06-26.md): Binding per-module specifications.
+- [docs/VERIFICATION-ANALYTICAL-DATA.md](./docs/VERIFICATION-ANALYTICAL-DATA.md): Canonical receipt truth and verification telemetry.

@@ -20,6 +20,7 @@
  * the model still cannot escape these gates because the gates run in this process, not the model's.
  */
 import { resolve, relative, isAbsolute, sep } from 'node:path';
+import { existsSync, realpathSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { webSearch } from './web-search';
@@ -30,6 +31,7 @@ import { webSearch } from './web-search';
  * absolute path contains spaces and `[ ]` brackets that a raw URL pathname would leave encoded.
  */
 const ROOT = resolve(fileURLToPath(new URL('../../', import.meta.url)));
+const REAL_ROOT = existsSync(ROOT) ? realpathSync(ROOT) : ROOT;
 
 /** Largest file/`stdout` slice returned to the model, in bytes/chars. Keeps prompts bounded. */
 const MAX_OUTPUT = 16 * 1024;
@@ -105,6 +107,23 @@ function confine(rel: string): { ok: true; abs: string } | { ok: false; error: s
   const blockedSeg = rl.split(sep).find((s) => isBlockedTop(s));
   if (blockedSeg) {
     return { ok: false, error: `path "${blockedSeg}" is blocked (private/build/vcs)` };
+  }
+  // Symlink confinement: if the target exists on disk, resolve its real canonical path and verify
+  // it cannot escape REAL_ROOT or traverse into any blocked segment via a symlink/junction.
+  if (existsSync(abs)) {
+    try {
+      const realAbs = realpathSync(abs);
+      const realRel = relative(REAL_ROOT, realAbs);
+      if (realRel.startsWith('..') || isAbsolute(realRel)) {
+        return { ok: false, error: 'symlink escapes repo root' };
+      }
+      const realBlocked = realRel.split(sep).find((s) => isBlockedTop(s));
+      if (realBlocked) {
+        return { ok: false, error: `symlink target "${realBlocked}" is blocked` };
+      }
+    } catch {
+      return { ok: false, error: 'unresolvable path' };
+    }
   }
   return { ok: true, abs };
 }
@@ -289,10 +308,12 @@ const FILE_LIST_FLAG = /^--files0-from(=|$)|^--files-from(=|$)/;
  * attached-value short forms (`-Oid`, `-ofoo`, `-fpat`).
  */
 const BIN_FORBIDDEN_FLAG: Record<string, RegExp> = {
-  git: /^-[A-Za-z0-9]*[oOf]|^--(file|output|open-files-in-pager)(=|$)/,
+  git: /^-[A-Za-z0-9]*[oOf]|^--(file|output|open-files-in-pager|no-index|untracked)(=|$)/,
   sort: /^-[A-Za-z0-9]*o|^--output(=|$)/,
   // `grep -f<file>` / `--file=<file>` reads patterns from an arbitrary file (#298 family).
   grep: /^-[A-Za-z0-9]*f|^--file(=|$)/,
+  // `file -f<file>` / `-m<file>` reads filenames or magic definitions from an arbitrary file.
+  file: /^-[A-Za-z0-9]*[fm]|^--(files-from|magic-file)(=|$)/,
 };
 
 // `-u` is a documented alias for `-p`/`--patch`, and `--patch-with-stat`/`--patch-with-raw` both still
@@ -335,7 +356,7 @@ function validateCommand(raw: string): { ok: true; argv: string[] } | { ok: fals
       return { ok: false, error: `git "${sub}" is not a read-only subcommand` };
     if (sub === 'show') {
       const positionals = argv.slice(2).filter((a) => !isFlag(a));
-      if (positionals.some((a) => !a.includes(':'))) {
+      if (positionals.length === 0 || positionals.some((a) => !a.includes(':'))) {
         return { ok: false, error: 'git show is allowed only for confined <rev>:<path> reads' };
       }
     }
@@ -597,10 +618,35 @@ async function grepLiteral(
 
 function gitGrepRequest(argv: string[]): { pattern: string; roots: string[] } | null {
   if (argv[0] !== 'git' || argv[1] !== 'grep') return null;
-  const positional = argv.slice(2).filter((a) => !isFlag(a));
-  const pattern = positional[0];
-  if (pattern === undefined) return null;
-  return { pattern, roots: positional.slice(1).length > 0 ? positional.slice(1) : ['.'] };
+  let pattern: string | undefined;
+  const roots: string[] = [];
+  let afterDoubleDash = false;
+  for (let i = 2; i < argv.length; i++) {
+    const tok = argv[i] ?? '';
+    if (!afterDoubleDash && tok === '--') {
+      afterDoubleDash = true;
+      continue;
+    }
+    if (!afterDoubleDash && isFlag(tok)) {
+      if (tok === '-e' || tok === '--regexp' || /^-[A-Za-z0-9]+e$/.test(tok)) {
+        const next = argv[++i];
+        if (pattern === undefined && next !== undefined) pattern = next;
+      } else if (tok.startsWith('--regexp=')) {
+        if (pattern === undefined) pattern = tok.slice('--regexp='.length);
+      } else if (/^-[A-Za-z0-9]*e.+/.test(tok)) {
+        const idx = tok.indexOf('e');
+        if (pattern === undefined && idx >= 0) pattern = tok.slice(idx + 1);
+      }
+      continue;
+    }
+    if (pattern === undefined && !afterDoubleDash) {
+      pattern = tok;
+    } else {
+      roots.push(tok);
+    }
+  }
+  if (pattern === undefined || pattern.length === 0) return null;
+  return { pattern, roots: roots.length > 0 ? roots : ['.'] };
 }
 /**
  * The minimal, secret-free environment handed to sandboxed subprocesses. Deliberately EXCLUDES
@@ -681,8 +727,11 @@ export async function runReadOnly(raw: string, signal?: AbortSignal): Promise<Sa
     const output = `${v.argv.slice(1).join(' ')}\n`;
     return { ok: true, output, truncated: false };
   }
-  const grep = gitGrepRequest(v.argv);
-  if (grep) return grepLiteral(grep.pattern, grep.roots, signal);
+  if (v.argv[0] === 'git' && v.argv[1] === 'grep') {
+    const grep = gitGrepRequest(v.argv);
+    if (!grep) return { ok: false, error: 'git grep requires a non-empty literal pattern' };
+    return grepLiteral(grep.pattern, grep.roots, signal);
+  }
   try {
     const proc = Bun.spawn(v.argv, {
       cwd: ROOT,

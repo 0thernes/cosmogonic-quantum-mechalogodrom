@@ -204,10 +204,15 @@ function buildMonolith(
     opacity: 0.82,
   });
   // V109: curvy, wild, breathing monolith skin — vertex displacement driven by world position + time.
+  // Pass hue via uniform + stable cache key so all monoliths share ONE compiled PBR shader program.
+  const uMonoHue = { value: hue };
+  mat.customProgramCacheKey = () => 'monolithSkinV109';
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uMonoTime = MONOLITH_TIME;
+    shader.uniforms.uMonoHue = uMonoHue;
     shader.vertexShader = `
       uniform float uMonoTime;
+      uniform float uMonoHue;
       varying float vMonoBreath;
       ${shader.vertexShader}
     `.replace(
@@ -215,7 +220,7 @@ function buildMonolith(
       `
       #include <begin_vertex>
       vec4 wp = modelMatrix * vec4(position, 1.0);
-      float t = uMonoTime + ${hue.toFixed(5)} * 6.2831;
+      float t = uMonoTime + uMonoHue * 6.2831;
       float twist = sin(wp.y * 0.08 + t * 0.3) * 0.12;
       float bulge = sin(wp.x * 0.11 + t * 0.4) * cos(wp.z * 0.09 + t * 0.35);
       float breathe = sin(t * 0.55 + wp.y * 0.05) * 0.5 + 0.5;
@@ -228,13 +233,14 @@ function buildMonolith(
     );
     shader.fragmentShader = `
       uniform float uMonoTime;
+      uniform float uMonoHue;
       varying float vMonoBreath;
       ${shader.fragmentShader}
     `.replace(
       '#include <color_fragment>',
       `
       #include <color_fragment>
-      float pulse = 0.5 + 0.5 * sin(uMonoTime * 2.0 + ${hue.toFixed(5)} * 10.0 + vMonoBreath * 3.0);
+      float pulse = 0.5 + 0.5 * sin(uMonoTime * 2.0 + uMonoHue * 10.0 + vMonoBreath * 3.0);
       diffuseColor.rgb += diffuseColor.rgb * pulse * 0.15;
       `,
     );
@@ -673,6 +679,7 @@ export class EnvironmentSystem {
       emissive: 0x040410,
       emissiveIntensity: 0.3,
     });
+    this.groundMaterial.customProgramCacheKey = () => 'cqmLivingGroundV1';
     this.groundMaterial.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = this.groundUniforms.uTime;
       shader.uniforms.uChaos = this.groundUniforms.uChaos;

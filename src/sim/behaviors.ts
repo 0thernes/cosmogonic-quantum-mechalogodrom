@@ -10,7 +10,7 @@
  * (the shared query buffer is fully consumed before any other query runs). All randomness
  * flows through the injected `ctx.rng` (contract rule 7 — never the built-in random).
  */
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import { clamp, dist2, dist2XZ } from '../math/scalar';
 import {
   ARENA,
@@ -31,9 +31,6 @@ import {
 import type { Behavior } from './constants';
 import type { Entity, EntityData, SimContext } from '../types';
 
-/** Module-level scratch vectors — behavior math allocates nothing per frame. */
-const V1 = new THREE.Vector3();
-const V2 = new THREE.Vector3();
 const FLOCK_R2 = socialR2(8);
 const NASH_R2 = socialR2(10);
 const MARKET_R2 = socialR2(12);
@@ -171,14 +168,24 @@ const HUNT_STOP_R2 = 25 * ARENA_BODY * ARENA_BODY; // body-relative
 
 /** Run outward, damped outside the habitat-scaled ellipsoid (2× XZ, 3× Y). O(1). */
 function flee(e: Entity, u: EntityData, env: BehaviorEnv): void {
-  V1.copy(e.position)
-    .normalize()
-    .multiplyScalar(0.0003 * env.sp2);
-  u.vel.add(V1);
-  const nx = e.position.x / FLEE_DAMP_XZ;
-  const ny = e.position.y / FLEE_DAMP_Y;
-  const nz = e.position.z / FLEE_DAMP_XZ;
-  if (nx * nx + ny * ny + nz * nz > 1) u.vel.multiplyScalar(0.9);
+  const ep = e.position;
+  const px = ep.x;
+  const py = ep.y;
+  const pz = ep.z;
+  const invLen = 1 / (Math.sqrt(px * px + py * py + pz * pz) || 1);
+  const gain = 0.0003 * env.sp2;
+  const vel = u.vel;
+  vel.x += px * invLen * gain;
+  vel.y += py * invLen * gain;
+  vel.z += pz * invLen * gain;
+  const nx = px / FLEE_DAMP_XZ;
+  const ny = py / FLEE_DAMP_Y;
+  const nz = pz / FLEE_DAMP_XZ;
+  if (nx * nx + ny * ny + nz * nz > 1) {
+    vel.x *= 0.9;
+    vel.y *= 0.9;
+    vel.z *= 0.9;
+  }
 }
 
 /** Seek the nearest monolith on XZ, stopping inside radius 25 (legacy 5, line 717). O(m). */
@@ -231,10 +238,16 @@ function spiral(_e: Entity, u: EntityData, env: BehaviorEnv): void {
 
 /** Gentle radial outflow (legacy line 715). O(1). */
 function expand(e: Entity, u: EntityData, env: BehaviorEnv): void {
-  V1.copy(e.position)
-    .normalize()
-    .multiplyScalar(0.0005 * env.sp2);
-  u.vel.add(V1);
+  const ep = e.position;
+  const px = ep.x;
+  const py = ep.y;
+  const pz = ep.z;
+  const invLen = 1 / (Math.sqrt(px * px + py * py + pz * pz) || 1);
+  const gain = 0.0005 * env.sp2;
+  const vel = u.vel;
+  vel.x += px * invLen * gain;
+  vel.y += py * invLen * gain;
+  vel.z += pz * invLen * gain;
 }
 
 /** Fast 90°-offset oscillation on XZ (legacy line 720). O(1). */
@@ -259,14 +272,17 @@ function bounce(e: Entity, u: EntityData, _env: BehaviorEnv): void {
 /** Cohere toward XZ neighbors within distance 8 (legacy lines 723-727). O(k). */
 function flock(e: Entity, u: EntityData, env: BehaviorEnv): void {
   const nb = nearby(e, SOCIAL_FLOCK_R, env);
+  const ex = e.position.x;
+  const ez = e.position.z;
   let fx = 0;
   let fz = 0;
   let fn = 0;
   for (let i = 0; i < nb.length; i++) {
     const ne = nb[i];
     if (!ne || ne === e) continue;
-    const dx = ne.position.x - e.position.x;
-    const dz = ne.position.z - e.position.z;
+    const np = ne.position;
+    const dx = np.x - ex;
+    const dz = np.z - ez;
     if (dx * dx + dz * dz < FLOCK_R2) {
       fx += dx;
       fz += dz;
@@ -336,24 +352,35 @@ function nash(e: Entity, u: EntityData, env: BehaviorEnv): void {
   let payoffN = 0;
   if (!env.actorProtected) {
     const nb = nearby(e, SOCIAL_NASH_R, env);
+    const ep = e.position;
+    const ex = ep.x;
+    const ey = ep.y;
+    const ez = ep.z;
+    const vel = u.vel;
+    const sanc = env.sanctuaryAt;
+    const myStrat = u.strategy;
+    const sp2 = env.sp2;
+    const coopGain = 0.0012 * sp2;
+    const defectGain = -0.0009 * sp2;
     for (let i = 0; i < nb.length; i++) {
       const ne = nb[i];
-      if (
-        !ne ||
-        ne === e ||
-        env.sanctuaryAt?.(ne.position.x, ne.position.z, ne.userData.ecologyId) === true
-      )
-        continue;
-      if (dist2XZ(e.position.x, e.position.z, ne.position.x, ne.position.z) < NASH_R2) {
-        const them = ne.userData.strategy;
+      if (!ne || ne === e) continue;
+      const np = ne.position;
+      const nud = ne.userData;
+      if (sanc !== null && sanc(np.x, np.z, nud.ecologyId) === true) continue;
+      const dx = np.x - ex;
+      const dz = np.z - ez;
+      if (dx * dx + dz * dz < NASH_R2) {
+        const them = nud.strategy;
         // Audit #41: accumulate the round payoffs (mean below) instead of last-neighbour-wins.
-        payoffSum += u.strategy === 0 ? (them === 0 ? 3 : 0) : them === 0 ? 5 : 1;
+        payoffSum += myStrat === 0 ? (them === 0 ? 3 : 0) : them === 0 ? 5 : 1;
         payoffN++;
-        V1.copy(ne.position)
-          .sub(e.position)
-          .normalize()
-          .multiplyScalar(them === 0 ? 0.0012 * env.sp2 : -0.0009 * env.sp2);
-        u.vel.add(V1);
+        const dy = np.y - ey;
+        const invLen = 1 / (Math.sqrt(dx * dx + dy * dy + dz * dz) || 1);
+        const gain = them === 0 ? coopGain : defectGain;
+        vel.x += dx * invLen * gain;
+        vel.y += dy * invLen * gain;
+        vel.z += dz * invLen * gain;
       }
     }
     // Mean payoff over this round's partners (no partners → the last round's payoff stands).
@@ -379,25 +406,33 @@ function market(e: Entity, u: EntityData, env: BehaviorEnv): void {
   // Personal income/metabolism remains live at the tree; only cross-body trade and steering pause.
   if (env.actorProtected) return;
   const nb = nearby(e, SOCIAL_MARKET_R, env);
+  const ep = e.position;
+  const ex = ep.x;
+  const ey = ep.y;
+  const ez = ep.z;
+  const vel = u.vel;
+  const sanc = env.sanctuaryAt;
+  const sp2 = env.sp2;
   for (let i = 0; i < nb.length; i++) {
     const ne = nb[i];
-    if (
-      !ne ||
-      ne === e ||
-      env.sanctuaryAt?.(ne.position.x, ne.position.z, ne.userData.ecologyId) === true
-    )
-      continue;
-    if (dist2XZ(e.position.x, e.position.z, ne.position.x, ne.position.z) < MARKET_R2) {
-      const diff = ne.userData.energy - u.energy;
+    if (!ne || ne === e) continue;
+    const np = ne.position;
+    const nud = ne.userData;
+    if (sanc !== null && sanc(np.x, np.z, nud.ecologyId) === true) continue;
+    const dx = np.x - ex;
+    const dz = np.z - ez;
+    if (dx * dx + dz * dz < MARKET_R2) {
+      const diff = nud.energy - u.energy;
       if (Math.abs(diff) > 20) {
-        V1.copy(ne.position)
-          .sub(e.position)
-          .normalize()
-          .multiplyScalar(diff * 0.00005 * env.sp2);
-        u.vel.add(V1);
+        const dy = np.y - ey;
+        const invLen = 1 / (Math.sqrt(dx * dx + dy * dy + dz * dz) || 1);
+        const gain = diff * 0.00005 * sp2;
+        vel.x += dx * invLen * gain;
+        vel.y += dy * invLen * gain;
+        vel.z += dz * invLen * gain;
         u.energy += diff * 0.01;
         // Audit #42: clamp the neighbour too, so a trade can never push it outside [0,100].
-        ne.userData.energy = clamp(ne.userData.energy - diff * 0.01, 0, 100);
+        nud.energy = clamp(nud.energy - diff * 0.01, 0, 100);
       }
     }
   }
@@ -410,22 +445,35 @@ function market(e: Entity, u: EntityData, env: BehaviorEnv): void {
 function typemorph(e: Entity, u: EntityData, env: BehaviorEnv): void {
   if (env.actorProtected) return;
   const nb = nearby(e, SOCIAL_TYPEMORPH_R, env);
+  const ep = e.position;
+  const ex = ep.x;
+  const ey = ep.y;
+  const ez = ep.z;
+  const vel = u.vel;
+  const sanc = env.sanctuaryAt;
+  const myType = u.typeId;
+  const sp2 = env.sp2;
+  const sameGain = 0.0024 * sp2;
+  const subGain = 0.0007 * sp2;
+  const otherGain = -0.00025 * sp2;
   for (let i = 0; i < nb.length; i++) {
     const ne = nb[i];
-    if (
-      !ne ||
-      ne === e ||
-      env.sanctuaryAt?.(ne.position.x, ne.position.z, ne.userData.ecologyId) === true
-    )
-      continue;
-    if (dist2XZ(e.position.x, e.position.z, ne.position.x, ne.position.z) < TYPEMORPH_R2) {
-      const same = u.typeId === ne.userData.typeId;
-      const sub = Math.abs(u.typeId - ne.userData.typeId) === 1;
-      V1.copy(ne.position)
-        .sub(e.position)
-        .normalize()
-        .multiplyScalar((same ? 0.0024 : sub ? 0.0007 : -0.00025) * env.sp2);
-      u.vel.add(V1);
+    if (!ne || ne === e) continue;
+    const np = ne.position;
+    const nud = ne.userData;
+    if (sanc !== null && sanc(np.x, np.z, nud.ecologyId) === true) continue;
+    const dx = np.x - ex;
+    const dz = np.z - ez;
+    if (dx * dx + dz * dz < TYPEMORPH_R2) {
+      const nType = nud.typeId;
+      const same = myType === nType;
+      const sub = Math.abs(myType - nType) === 1;
+      const dy = np.y - ey;
+      const invLen = 1 / (Math.sqrt(dx * dx + dy * dy + dz * dz) || 1);
+      const gain = same ? sameGain : sub ? subGain : otherGain;
+      vel.x += dx * invLen * gain;
+      vel.y += dy * invLen * gain;
+      vel.z += dz * invLen * gain;
     }
   }
 }
@@ -440,50 +488,71 @@ function typemorph(e: Entity, u: EntityData, env: BehaviorEnv): void {
 function setunion(e: Entity, u: EntityData, env: BehaviorEnv): void {
   if (env.actorProtected) return;
   const nb = nearby(e, SOCIAL_SETUNION_R, env);
-  V2.set(0, 0, 0);
+  const ep = e.position;
+  const ex = ep.x;
+  const ey = ep.y;
+  const ez = ep.z;
+  const vel = u.vel;
+  const sanc = env.sanctuaryAt;
+  const myGroup = u.setGroup;
+  const sp2 = env.sp2;
+  const repelGain = 0.0026 * sp2;
+  let sx = 0;
+  let sy = 0;
+  let sz = 0;
   let cnt = 0;
   let kinMinD2 = Infinity;
   let kinE: Entity | null = null;
   for (let i = 0; i < nb.length; i++) {
     const ne = nb[i];
-    if (
-      !ne ||
-      ne === e ||
-      env.sanctuaryAt?.(ne.position.x, ne.position.z, ne.userData.ecologyId) === true
-    )
-      continue;
-    const dd = dist2XZ(e.position.x, e.position.z, ne.position.x, ne.position.z);
-    if (ne.userData.setGroup === u.setGroup && dd < SETUNION_SAME_R2) {
-      V2.add(ne.position);
+    if (!ne || ne === e) continue;
+    const np = ne.position;
+    const nud = ne.userData;
+    if (sanc !== null && sanc(np.x, np.z, nud.ecologyId) === true) continue;
+    const dx = ex - np.x;
+    const dz = ez - np.z;
+    const dd = dx * dx + dz * dz;
+    if (nud.setGroup === myGroup && dd < SETUNION_SAME_R2) {
+      sx += np.x;
+      sy += np.y;
+      sz += np.z;
       cnt++;
       if (dd > 1e-8 && dd < kinMinD2) {
         kinMinD2 = dd;
         kinE = ne;
       }
-    } else if (ne.userData.setGroup !== u.setGroup && dd < SETUNION_REPEL_R2) {
-      V1.copy(e.position)
-        .sub(ne.position)
-        .normalize()
-        .multiplyScalar(0.0026 * env.sp2);
-      u.vel.add(V1);
+    } else if (nud.setGroup !== myGroup && dd < SETUNION_REPEL_R2) {
+      const dy = ey - np.y;
+      const invLen = 1 / (Math.sqrt(dx * dx + dy * dy + dz * dz) || 1);
+      vel.x += dx * invLen * repelGain;
+      vel.y += dy * invLen * repelGain;
+      vel.z += dz * invLen * repelGain;
     }
   }
   // Nearest-kin spring at classic chain length — tribes form strings, not one ball.
   if (kinE && Number.isFinite(kinMinD2)) {
     const optD = 4 + (u.typeId % 5);
     const d = Math.sqrt(kinMinD2);
-    V1.copy(kinE.position)
-      .sub(e.position)
-      .normalize()
-      .multiplyScalar((d - optD) * 0.002 * env.sp2);
-    u.vel.add(V1);
+    const kp = kinE.position;
+    const kdx = kp.x - ex;
+    const kdy = kp.y - ey;
+    const kdz = kp.z - ez;
+    const invLen = 1 / (Math.sqrt(kdx * kdx + kdy * kdy + kdz * kdz) || 1);
+    const gain = (d - optD) * 0.002 * sp2;
+    vel.x += kdx * invLen * gain;
+    vel.y += kdy * invLen * gain;
+    vel.z += kdz * invLen * gain;
   }
   if (cnt > 0) {
-    V2.divideScalar(cnt)
-      .sub(e.position)
-      .normalize()
-      .multiplyScalar(0.0011 * env.sp2);
-    u.vel.add(V2);
+    const invCnt = 1 / cnt;
+    const cdx = sx * invCnt - ex;
+    const cdy = sy * invCnt - ey;
+    const cdz = sz * invCnt - ez;
+    const invLen = 1 / (Math.sqrt(cdx * cdx + cdy * cdy + cdz * cdz) || 1);
+    const gain = 0.0011 * sp2;
+    vel.x += cdx * invLen * gain;
+    vel.y += cdy * invLen * gain;
+    vel.z += cdz * invLen * gain;
   }
 }
 
@@ -495,6 +564,12 @@ function setunion(e: Entity, u: EntityData, env: BehaviorEnv): void {
  */
 function graphseek(e: Entity, u: EntityData, env: BehaviorEnv): void {
   const nb = nearby(e, SOCIAL_GRAPHSEEK_R, env);
+  const ep = e.position;
+  const ex = ep.x;
+  const ey = ep.y;
+  const ez = ep.z;
+  const myGroup = u.setGroup;
+  const myType = u.typeId;
   let minD2 = 9999 * SOCIAL_SCALE * SOCIAL_SCALE;
   let minE: Entity | null = null;
   let kinD2 = 9999 * SOCIAL_SCALE * SOCIAL_SCALE;
@@ -504,24 +579,19 @@ function graphseek(e: Entity, u: EntityData, env: BehaviorEnv): void {
   for (let i = 0; i < nb.length; i++) {
     const ne = nb[i];
     if (!ne || ne === e) continue;
-    const dd = dist2(
-      e.position.x,
-      e.position.y,
-      e.position.z,
-      ne.position.x,
-      ne.position.y,
-      ne.position.z,
-    );
+    const np = ne.position;
+    const dd = dist2(ex, ey, ez, np.x, np.y, np.z);
     if (dd <= GRAPHSEEK_MIN_R2) continue;
     if (dd < minD2) {
       minD2 = dd;
       minE = ne;
     }
-    if (ne.userData.setGroup === u.setGroup && dd < kinD2) {
+    const nud = ne.userData;
+    if (nud.setGroup === myGroup && dd < kinD2) {
       kinD2 = dd;
       kinE = ne;
     }
-    if (ne.userData.typeId === u.typeId && dd < typeD2) {
+    if (nud.typeId === myType && dd < typeD2) {
       typeD2 = dd;
       typeE = ne;
     }
@@ -530,13 +600,18 @@ function graphseek(e: Entity, u: EntityData, env: BehaviorEnv): void {
   if (!partner) return;
   const d2 = kinE ? kinD2 : typeE ? typeD2 : minD2;
   // Classic ideal edge — tight filaments (not sparse beads).
-  const optD = 4 + u.typeId;
+  const optD = 4 + myType;
   const gain = (kinE ? 0.0032 : typeE ? 0.0026 : 0.0022) * env.sp2;
-  V1.copy(partner.position)
-    .sub(e.position)
-    .normalize()
-    .multiplyScalar((Math.sqrt(d2) - optD) * gain);
-  u.vel.add(V1);
+  const pp = partner.position;
+  const dx = pp.x - ex;
+  const dy = pp.y - ey;
+  const dz = pp.z - ez;
+  const invLen = 1 / (Math.sqrt(dx * dx + dy * dy + dz * dz) || 1);
+  const scale = (Math.sqrt(d2) - optD) * gain;
+  const vel = u.vel;
+  vel.x += dx * invLen * scale;
+  vel.y += dy * invLen * scale;
+  vel.z += dz * invLen * scale;
 }
 
 /**
@@ -548,18 +623,17 @@ function lorenz(e: Entity, u: EntityData, env: BehaviorEnv): void {
   const lx = clamp(e.position.x * 0.1, -LORENZ_BOUND, LORENZ_BOUND);
   const ly = clamp((e.position.y + 10) * 0.1, -LORENZ_BOUND, LORENZ_BOUND);
   const lz = clamp(e.position.z * 0.1, -LORENZ_BOUND, LORENZ_BOUND);
-  u.vel.x += 10 * (ly - lx) * env.dt * 0.002 * env.sp2;
-  u.vel.y += (lx * (28 - lz) - ly) * env.dt * 0.001 * env.sp2;
-  u.vel.z += (lx * ly - 2.667 * lz) * env.dt * 0.002 * env.sp2;
+  const vel = u.vel;
+  vel.x += 10 * (ly - lx) * env.dt * 0.002 * env.sp2;
+  vel.y += (lx * (28 - lz) - ly) * env.dt * 0.001 * env.sp2;
+  vel.z += (lx * ly - 2.667 * lz) * env.dt * 0.002 * env.sp2;
   const rng = env.ctx.rng;
   if (rng() < 0.01 * env.cm) {
-    V1.set((rng() - 0.5) * 0.1, (rng() - 0.5) * 0.05, (rng() - 0.5) * 0.1);
-    u.vel.add(V1);
+    vel.x += (rng() - 0.5) * 0.1;
+    vel.y += (rng() - 0.5) * 0.05;
+    vel.z += (rng() - 0.5) * 0.1;
   }
 }
-
-/** The five theory behaviors run only on staggered frames (legacy `doTheory &&` gates). */
-const THEORY = new Set<Behavior>(['nash', 'market', 'typemorph', 'setunion', 'graphseek']);
 
 /** Behavior name → handler, exhaustive over the 26-name `Behavior` union. */
 const HANDLERS: Readonly<Record<Behavior, Handler>> = {
@@ -605,8 +679,19 @@ const HANDLERS: Readonly<Record<Behavior, Handler>> = {
  */
 export function applyBehavior(e: Entity, env: BehaviorEnv): void {
   const u = e.userData;
-  env.actorProtected = env.sanctuaryAt?.(e.position.x, e.position.z, e.userData.ecologyId) === true;
-  if (!env.doTheory && THEORY.has(u.beh)) return;
-  if (!env.doFlock && u.beh === 'flock') return;
-  HANDLERS[u.beh](e, u, env);
+  const beh = u.beh;
+  const sanc = env.sanctuaryAt;
+  const ep = e.position;
+  env.actorProtected = sanc !== null && sanc(ep.x, ep.z, u.ecologyId) === true;
+  if (
+    !env.doTheory &&
+    (beh === 'nash' ||
+      beh === 'market' ||
+      beh === 'typemorph' ||
+      beh === 'setunion' ||
+      beh === 'graphseek')
+  )
+    return;
+  if (!env.doFlock && beh === 'flock') return;
+  HANDLERS[beh](e, u, env);
 }

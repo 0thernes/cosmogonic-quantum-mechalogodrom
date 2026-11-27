@@ -364,6 +364,8 @@ describe('document file routes — malformed encoded paths', () => {
       '/docs/alife/%2e%2e%2f%2e%2e%2fpackage.json',
       '/docs/alife/%00cqm-audit-evidence.json',
       '/docs/alife/%zz.json',
+      '/docs/md',
+      '/docs/.md',
     ]) {
       expect(docsFileFromPath(path), path).toBeNull();
     }

@@ -412,10 +412,13 @@ export function vqeSeedParams(rng: Rng): VQEParams {
  * @returns bounded energy estimate in [0, hamiltonianWeight]
  */
 export function vqeEnergyProxy(theta: number, phi: number, hamiltonianWeight = 1): number {
+  const safeTheta = Number.isFinite(theta) ? theta : 0;
+  const safePhi = Number.isFinite(phi) ? phi : 0;
+  const safeWeight = Number.isFinite(hamiltonianWeight) ? hamiltonianWeight : 1;
   const { reg, re, im } = scratchFor(2);
   reg.reset();
-  applyAnsatz(reg, [theta, phi]);
+  applyAnsatz(reg, [safeTheta, safePhi]);
   reg.amplitudesInto(re, im);
   const zz = pauliExpectation(re, im, reg.dimension, ['Z', 'Z']);
-  return (zz + 1) * 0.5 * hamiltonianWeight;
+  return (zz + 1) * 0.5 * safeWeight;
 }

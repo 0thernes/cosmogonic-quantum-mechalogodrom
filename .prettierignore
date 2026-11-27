@@ -40,3 +40,8 @@ mcps/**
 # preregistration and artifact manifests; reformatting would invalidate those hashes.
 scripts/organism-intelligence-v4-protocol.ts
 scripts/organism-intelligence-v4/ordinary.ts
+
+# Build Standard v1.2.0 machine-parsed manifests: Audit-Repo.ps1 parses single-line
+# `ID: { status: ... }` records in repo.yaml and double/unquoted `version:` in CITATION.cff.
+repo.yaml
+CITATION.cff

@@ -81,13 +81,13 @@ export class MechalogodromSatellites {
         // Kleinian/IFS-style surface folding for the dark-star body.
         vec3 p = vLocalPos * 1.8;
         for(int i = 0; i < 4; i++) {
-          p = abs(p) / dot(p, p) - vec3(0.4 + 0.05 * sin(uTime * 0.25 + float(i)));
+          p = abs(p) / max(dot(p, p), 1e-4) - vec3(0.4 + 0.05 * sin(uTime * 0.25 + float(i)));
         }
         float d = length(p);
 
         vec3 n = normalize(vNormal);
         vec3 v = normalize(-vPos);
-        float fresnel = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.5);
+        float fresnel = pow(max(1.0 - clamp(dot(n, v), 0.0, 1.0), 0.0), 2.5);
 
         // Base color from the instance hue, then slower plasma bands.
         vec3 baseColor = mix(vec3(0.02, 0.0, 0.05), vColor, 0.7);
@@ -130,6 +130,7 @@ export class MechalogodromSatellites {
     });
 
     this.mesh = new THREE.InstancedMesh(geo, mat, count);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
     const golden = Math.PI * (3 - Math.sqrt(5));
     this.seeds = [];
@@ -211,6 +212,7 @@ export class MechalogodromSatellites {
   }
 
   dispose(): void {
+    this.mesh.dispose();
     this.mesh.geometry.dispose();
     (this.mesh.material as THREE.Material).dispose();
     this.mesh.removeFromParent();

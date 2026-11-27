@@ -16,6 +16,40 @@ Measured results for the hot-path primitives. Reproduce with `bun run bench`
 
 ## Results
 
+### Flat SpatialHash + 26-Kernel Zig 0.17.0 WebAssembly Acceleration + Zero-Alloc Hot Loops (2026-11-26 / 2026-11-27)
+
+Measured 2026-11-26 / 2026-11-27 on Windows 11 x64, Intel Core Ultra 9 275HX (24 logical processors), Bun 1.3.14, Zig 0.17.0 (`wasm32-freestanding`, `-fstrip -O ReleaseFast -mcpu=mvp+simd128+bulk_memory+nontrapping_fptoint+sign_ext`, `67,623 B`, 26 exported kernels, `14/14` Zig tests), comparing baseline commit `a1c3886c` against the hardened build with 0-ULP bit-identical deterministic trajectories (`wild = false`):
+
+#### Paired Core-Loop Profile (seed `1337`, 15 steady-state frames, 1 core)
+
+| Subsystem / Kernel                             |            Baseline (`a1c3886c`) |                   Hardened (Now) | Measured Ratio & Notes                                                                |
+| :--------------------------------------------- | -------------------------------: | -------------------------------: | :------------------------------------------------------------------------------------ |
+| `SpatialHash` rebuild (`5,000` entities)       |                        `1.99 ms` |                        `0.47 ms` | **4.23x faster** (flat `128x128` direct table + overflow `Map`)                       |
+| `EntityBrain.thinkAll` (`5,000` entities)      |                        `3.18 ms` |                        `1.49 ms` | **2.13x faster** (unrolled `forwardFp32`)                                             |
+| `EntityManager.update` (`5,000`, 1 core)       |                       `66.27 ms` |                       `22.02 ms` | **3.01x faster** (flat hash + `decideFactionInto` + single `rotation.set`)            |
+| `Connectome.update` (`5,000`, `20,677` links)  |                       `32.40 ms` |                        `3.96 ms` | **8.18x faster** (`cqm_connectome_step` Zig WASM SoA + sparse CSR)                    |
+| `InstancedEntityRenderer.sync` (`5,000`)       |                        `3.75 ms` |                        `1.98 ms` | **1.89x faster** (flat `geoIdTable` + cached `Pool` typed arrays)                     |
+| **Sum of 5 core loops (`5,000` entities)**     |                  **`107.60 ms`** |                   **`29.92 ms`** | **3.60x faster** (1 core, before multi-core social offload)                           |
+| `SpatialHash` rebuild (`10,000` entities)      |                        `2.91 ms` |                        `0.99 ms` | **2.94x faster**                                                                      |
+| `EntityBrain.thinkAll` (`10,000` entities)     |                        `5.63 ms` |                        `2.92 ms` | **1.93x faster**                                                                      |
+| `EntityManager.update` (`10,000`, 1 core)      |                      `103.70 ms` |                       `31.93 ms` | **3.25x faster** (`applyBehavior`: `50.96 -> 7.21 ms` [**7.07x**])                    |
+| `scanSocialRange` solo (`10,000`, 1 core)      |                       `24.49 ms` |                        `9.81 ms` | **2.50x faster** (`cqm_social_scan_range` Zig WASM)                                   |
+| `Connectome.update` (`10,000`, `81,188` links) |                      `170.16 ms` |                        `9.48 ms` | **17.95x faster** (0-ULP bit-identical links, `actDelta`, & 11-float instances)       |
+| `InstancedEntityRenderer.sync` (`10,000`)      |                        `6.86 ms` |                        `2.66 ms` | **2.58x faster**                                                                      |
+| **Sum of 5 core loops (`10,000` entities)**    |                  **`289.26 ms`** |                   **`47.98 ms`** | **6.03x faster** (1 core, before multi-core social offload)                           |
+| `ReactionDiffusionSystem` (`256x256`, 1 step)  | `0.55 ms` (JS) / `1.10 ms` (Zig) | `0.40 ms` (JS) / `0.47 ms` (Zig) | Honest negative finding: single-step JS beats Zig WASM due to `768 KiB` boundary copy |
+
+#### Paired Multi-Core `bench:social-field` Medians (`POPS=5000,10000 FRAMES=30`, 8 worker cores, 12 ms sleep gap, seed `0xb0d6e7`)
+
+| Organisms | Route                                  | Baseline (`a1c3886c`) |        Hardened (Now) |   Speedup |
+| --------: | :------------------------------------- | --------------------: | --------------------: | --------: |
+|   `5,000` | 1 core                                 |             `57.8 ms` |             `13.4 ms` | **4.31x** |
+|   `5,000` | 8 cores, copied (phase 1)              |     `58.8 ms` (26/30) |     `11.1 ms` (28/30) | **5.30x** |
+|   `5,000` | 8 cores, `SharedArrayBuffer` (phase 2) |     `33.7 ms` (28/30) |  **`7.8 ms`** (28/30) | **4.32x** |
+|  `10,000` | 1 core                                 |            `104.5 ms` |             `30.0 ms` | **3.48x** |
+|  `10,000` | 8 cores, copied (phase 1)              |     `76.5 ms` (26/30) |     `25.9 ms` (28/30) | **2.95x** |
+|  `10,000` | 8 cores, `SharedArrayBuffer` (phase 2) |     `61.3 ms` (28/30) | **`14.6 ms`** (28/30) | **4.20x** |
+
 ### Organism social field across CPU cores (ADR 0019)
 
 Measured 2026-10-23 in a 4-vCPU Linux container with Bun 1.4.2, using 3 social worker cores

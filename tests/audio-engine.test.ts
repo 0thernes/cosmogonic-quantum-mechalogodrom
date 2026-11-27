@@ -175,4 +175,32 @@ describe('AudioEngine', () => {
         .sleepTimer,
     ).toBeNull();
   });
+
+  test('muted engine skips SFX synthesis and social bus ramps', () => {
+    const engine = new AudioEngine(state(), mulberry32(31));
+    const param = new FakeAudioParam();
+    let synthCalls = 0;
+    const internals = engine as unknown as {
+      ctx: AudioContext;
+      sfxGain: GainNode;
+      masterGain: GainNode;
+      synth(): void;
+    };
+    internals.ctx = { currentTime: 5, state: 'running' } as unknown as AudioContext;
+    internals.sfxGain = { gain: param } as unknown as GainNode;
+    internals.masterGain = { gain: new FakeAudioParam() } as unknown as GainNode;
+    internals.synth = () => {
+      synthCalls++;
+    };
+
+    engine.toggleSfx();
+    engine.toggleMute();
+    engine.play('split');
+    engine.playId(0);
+    engine.playExtra('howl');
+    engine.playNhiSocial(1);
+    engine.cue(0, 25);
+    expect(synthCalls).toBe(0);
+    expect(param.events.filter((e) => e.kind === 'ramp')).toHaveLength(0);
+  });
 });

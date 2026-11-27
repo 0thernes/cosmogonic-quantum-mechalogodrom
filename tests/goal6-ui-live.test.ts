@@ -42,8 +42,10 @@ describe('GOAL6 — Archon Godforms panel liveness (USER #4)', () => {
     const code = src('src/ui/super-panel.ts');
     expect(code).toContain('radarTargets');
     expect(code).toContain('radarShown');
-    expect(code).toContain('const radarLoop');
-    expect(code).toContain('!this.open || this.minimized || this.neuralOn || this.doc.hidden');
+    expect(code).toContain('radarLoop = (): void =>');
+    expect(code).toContain('syncRadarLoop()');
+    expect(code).toContain('!this.open || this.minimized || this.neuralOn');
+    expect(code).toContain('if (this.doc.hidden) return;');
     expect(code).toContain('sweep?: number');
   });
 

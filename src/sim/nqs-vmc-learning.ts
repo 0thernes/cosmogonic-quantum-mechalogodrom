@@ -170,14 +170,15 @@ function logAmplitudeRaw(arch: NQSArchitecture, bitstring: number): number {
     logAmp += (arch.visibleBiases[i] ?? 0) * s;
   }
 
-  // Hidden contribution
+  // Hidden contribution: log(2 cosh(a)) = |a| + log1p(exp(-2|a|)), overflow-proof for all finite a.
   for (let j = 0; j < arch.hiddenCount; j++) {
     let activation = arch.hiddenBiases[j] ?? 0;
     for (let i = 0; i < arch.visibleCount; i++) {
       const s = (bitstring >> i) & 1 ? 1 : -1;
       activation += (arch.weights[i * arch.hiddenCount + j] ?? 0) * s;
     }
-    logAmp += Math.log(2 * Math.cosh(activation));
+    const absA = Math.abs(activation);
+    logAmp += absA + Math.log1p(Math.exp(-2 * absA));
   }
 
   return logAmp;
@@ -199,7 +200,7 @@ export function amplitude(arch: NQSArchitecture, bitstring: number): Complex {
  * Metropolis-Hastings proposal: flip a random qubit.
  */
 function proposeFlip(bitstring: number, visibleCount: number, rng: () => number): number {
-  const flipBit = Math.floor(rng() * visibleCount);
+  const flipBit = Math.min(visibleCount - 1, Math.max(0, Math.floor(rng() * visibleCount)));
   return bitstring ^ (1 << flipBit);
 }
 
@@ -260,13 +261,8 @@ export function localEnergy(
   J: number = 1,
   h: number = 1,
 ): number {
-  const psi = amplitude(arch, bitstring);
-  const norm = psi.re * psi.re + psi.im * psi.im;
-  // Guard BOTH ends: underflow (norm≈0) AND overflow. If the RBM weights diverge during training,
-  // logAmp can exceed ~709 so exp() overflows to Infinity → norm becomes NaN (Infinity·0 in the phase
-  // product) or Infinity; either bypasses a bare `norm < 1e-12` check and injects a NaN E_L that
-  // propagates to sticky-NaN weights (initNQS runs only once). `!Number.isFinite` closes that tail.
-  if (!Number.isFinite(norm) || norm < 1e-12) return 0;
+  const logPsi = logAmplitude(arch, bitstring);
+  if (!Number.isFinite(logPsi)) return 0;
 
   let energy = 0;
 
@@ -277,17 +273,12 @@ export function localEnergy(
     energy -= J * s_i * s_ip1;
   }
 
-  // X terms (off-diagonal). psi's norm passed the finite guard above, but a FLIPPED state can overflow
-  // exp() INDEPENDENTLY of the current one (e.g. an alternating bitstring keeps psi bounded while a
-  // single flip pushes activations past the exp threshold): psiFlipped.re = Infinity ⇒ overlap/norm =
-  // Infinity, making E_L non-finite even though the primary-norm guard was satisfied. Guard each term
-  // and drop a non-finite one — in the diverged-weight regime the whole estimate is degenerate, so a
-  // bounded E_L is the safe degradation, and every finite term is unchanged (bit-identical normal runs).
+  // X terms (off-diagonal): real-valued RBM ratio ψ(s') / ψ(s) = exp(log ψ(s') - log ψ(s)).
+  // Computing the difference in log-space prevents premature Infinity/Infinity overflow when
+  // activations are large, while still dropping any individually overflowing ratio.
   for (let i = 0; i < arch.visibleCount; i++) {
     const flipped = bitstring ^ (1 << i);
-    const psiFlipped = amplitude(arch, flipped);
-    const overlap = psi.re * psiFlipped.re + psi.im * psiFlipped.im;
-    const term = overlap / norm;
+    const term = Math.exp(logAmplitude(arch, flipped) - logPsi);
     if (Number.isFinite(term)) energy -= h * term;
   }
 
@@ -539,10 +530,10 @@ function mixSeed(seed: number, k: number): number {
 function seededRng(seed: number): () => number {
   let s = seed;
   return () => {
-    // Math.imul keeps the 32-bit multiply exact; plain `s * 1103515245` exceeds 2^53 and loses
-    // the low-order bits to float rounding before the mask, degrading the LCG it imitates.
+    // Math.imul keeps the 32-bit multiply exact; dividing by 0x80000000 yields strict [0, 1)
+    // so Math.floor(rng() * visibleCount) can never produce an out-of-bounds bit index.
     s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff;
-    return s / 0x7fffffff;
+    return s / 0x80000000;
   };
 }
 

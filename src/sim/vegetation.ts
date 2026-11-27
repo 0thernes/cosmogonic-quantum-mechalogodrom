@@ -158,6 +158,7 @@ function buildSpecies(seed: number, maxCount: number): PlantSpecies {
     emissiveIntensity: 0.18,
   }) as VegetationMaterial;
   mat.userData = { uniforms: { uTime: { value: 0 } } };
+  mat.customProgramCacheKey = () => 'alienVegetationV1';
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = mat.userData.uniforms.uTime;
     shader.vertexShader = `
@@ -279,6 +280,7 @@ export class Vegetation {
     }
     this.update(0, 0);
     for (const s of this.species) {
+      if (s.count > 0) s.mesh.computeBoundingSphere();
       this.group.add(s.mesh);
     }
     scene.add(this.group);

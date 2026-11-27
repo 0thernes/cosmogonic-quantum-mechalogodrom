@@ -690,7 +690,7 @@ const flora_frag = /* glsl */ `
     float zx = cos(ang);
     float zy = sin(ang);
     float den = 1.0 - a * zx - b * zy;
-    den = max(abs(den), 0.15) * sign(den);
+    den = max(abs(den), 0.15) * (den < 0.0 ? -1.0 : 1.0);
     float nx = (zx - a) / den;
     float ny = (zy - b) / den;
     return fract(atan(ny, nx) / 6.2831853);
@@ -710,7 +710,7 @@ const flora_frag = /* glsl */ `
   void main() {
     vec3 n = normalize(vNormalV);
     vec3 v = normalize(vViewDir);
-    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 1.7);
+    float fres = pow(max(1.0 - clamp(dot(n, v), 0.0, 1.0), 0.0), 1.7);
 
     float f = field4(vWorldP, uTime);
     float f2 = field4(vWorldP.yzx * 1.41 + 2.1, uTime * 0.73 + vStress * 1.1);
@@ -806,7 +806,7 @@ const flora_frag = /* glsl */ `
     } else if (skin < 5.5) {
       // 5 ASH — overgraze-scarred charcoal with ember cracks
       spectrum = mix(iri * 0.55, iri3, debt * 0.6 + f2 * 0.2);
-      spectrum = mix(spectrum, hsl2rgb(fract(spHue + 0.05), 0.9, 0.35), pow(f3 * 0.5 + 0.5, 3.0) * 0.4);
+      spectrum = mix(spectrum, hsl2rgb(fract(spHue + 0.05), 0.9, 0.35), pow(max(f3 * 0.5 + 0.5, 0.0), 3.0) * 0.4);
       skinMix = 0.15 + debt * 0.35 + vStress * 0.2;
     } else if (skin < 6.5) {
       // 6 MERCURY — liquid metallic flow along normal

@@ -215,6 +215,16 @@ export class InputSystem {
       const tag = el.tagName;
       return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
     };
+    const isInteractiveFocus = (t: EventTarget | null): boolean => {
+      const el = t as HTMLElement | null;
+      if (!el || typeof el.tagName !== 'string') return false;
+      const tag = el.tagName;
+      if (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY') return true;
+      return (
+        typeof el.closest === 'function' &&
+        el.closest('[role="dialog"],[aria-modal="true"]') !== null
+      );
+    };
     window.addEventListener(
       'keydown',
       (e) => {
@@ -224,7 +234,9 @@ export class InputSystem {
         // Audit #277: remember which key a physical code latched, so the keyup
         // clears it even when e.key differs (Shift released first, Meta chords).
         if (e.code) this.codeKey.set(e.code, k);
-        if (e.key === 'Tab' || e.key === ' ') e.preventDefault();
+        if ((e.key === 'Tab' || e.key === ' ') && !isInteractiveFocus(e.target)) {
+          e.preventDefault();
+        }
       },
       { signal: this.ac.signal },
     );

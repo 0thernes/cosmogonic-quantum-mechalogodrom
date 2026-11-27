@@ -36,7 +36,13 @@ import {
   SOCIAL_SPAWN_XZ_FRAC,
   SOCIAL_SPAWN_Y_FRAC,
 } from './constants';
-import { decideFaction, intentSteerXZ, FACTION_COUNT, type FactionPercept } from './factions';
+import {
+  decideFactionInto,
+  intentSteerXZ,
+  FACTION_COUNT,
+  type FactionDecision,
+  type FactionPercept,
+} from './factions';
 import type { RenderMode } from './constants';
 import {
   allocSocialField,
@@ -315,6 +321,8 @@ interface SocialSlot {
   /** Ticket handed to the executor for this snapshot; 0 = nothing pending. */
   ticket: number;
 }
+
+const FACTION_DECISION: FactionDecision = { intent: 'wander', nextState: 0 };
 
 /** Snapshot partner `j` (−1 = none), or null when it has died since the snapshot was taken. */
 function livePartner(ents: readonly Entity[], j: number): Entity | null {
@@ -1388,9 +1396,11 @@ export class EntityManager {
       // float through the upper world (the y-ceiling further down still catches them). Suppressed
       // during launch toss so the throw direction isn't overwritten by a constant +Y bias.
       if (u.isNhi && (u.nhiTossFrames ?? 0) <= 0) u.vel.y += 0.006;
-      e.rotation.x += sinWF * 0.006 * sp2 * 0.4;
-      e.rotation.y += cosWF * 0.005 * sp2 * 0.35;
-      e.rotation.z += Math.sin(wfph + 1) * 0.0035 * sp2;
+      e.rotation.set(
+        e.rotation.x + sinWF * 0.006 * sp2 * 0.4,
+        e.rotation.y + cosWF * 0.005 * sp2 * 0.35,
+        e.rotation.z + Math.sin(wfph + 1) * 0.0035 * sp2,
+      );
 
       // Belly pulse — post-split digestion visual (legacy line 779).
       if (u.belly > 0) {
@@ -2011,14 +2021,23 @@ export class EntityManager {
         ? (myGroup + 4 * ((u.typeId | 0) & 1)) % FACTION_COUNT
         : myGroup % FACTION_COUNT;
       // Audit #39: thread the Watchers FSM state across frames instead of restarting at 0.
-      const { intent, nextState } = decideFaction(
+      const decision = decideFactionInto(
+        FACTION_DECISION,
         faction,
         FACTION_PERCEPT,
         factionRngNext,
         u.factionFsm ?? 0,
       );
-      u.factionFsm = nextState;
-      const steer = intentSteerXZ(intent, toCrowdX, toCrowdZ, toKinX, toKinZ, awayX, awayZ);
+      u.factionFsm = decision.nextState;
+      const steer = intentSteerXZ(
+        decision.intent,
+        toCrowdX,
+        toCrowdZ,
+        toKinX,
+        toKinZ,
+        awayX,
+        awayZ,
+      );
       // Faction intent is a bias on the filament — never stronger than the chain spring. Inside the
       // sanctuary the same organisms retain friendly springs/trails but do not run a hostile intent.
       // The faction RNG is reseeded per entity, so skipping the draw for a protected organism cannot

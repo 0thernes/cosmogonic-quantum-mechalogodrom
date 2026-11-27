@@ -66,9 +66,9 @@ function ensureBrainSlots(right: HTMLElement, doc: Document): void {
   right.appendChild(slot);
 }
 
-export function initUiColumns(doc: Document = document): void {
+export function initUiColumns(doc: Document = document): () => void {
   const ui = doc.getElementById('ui');
-  if (!ui) return;
+  if (!ui) return () => {};
 
   const sP = doc.getElementById('sP');
   const algoP = doc.getElementById('algoP');
@@ -88,6 +88,7 @@ export function initUiColumns(doc: Document = document): void {
     left.append(sP, algoP, perfSlot);
   }
 
+  let disposeBrainSlots = (): void => {};
   if (oP || alg || hudVsr) {
     let right = doc.getElementById('ui-col-right');
     if (!right) {
@@ -100,6 +101,7 @@ export function initUiColumns(doc: Document = document): void {
     if (alg) right.appendChild(alg);
     if (hudVsr) right.appendChild(hudVsr);
     ensureBrainSlots(right, doc);
-    initBrainSlotVisualizers(doc);
+    disposeBrainSlots = initBrainSlotVisualizers(doc);
   }
+  return disposeBrainSlots;
 }

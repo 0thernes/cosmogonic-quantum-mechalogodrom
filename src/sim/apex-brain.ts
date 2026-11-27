@@ -54,7 +54,7 @@ import { createMlp, mlpPredict, mlpTrainStep, type Mlp } from './ad-mlp';
 
 const TAU = Math.PI * 2;
 function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
+  return v > 0 ? (v < 1 ? v : 1) : 0;
 }
 function clampFinite(v: number, lo: number, hi: number): number {
   if (!Number.isFinite(v)) return lo;

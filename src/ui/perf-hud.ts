@@ -46,6 +46,27 @@ export interface PerfHudWorldMetrics {
   ambientCompute?: string;
 }
 
+/** Read-only WebGL renderer telemetry (zero-overhead counters from renderer.info). */
+export interface PerfHudGpuMetrics {
+  drawCalls: number;
+  triangles: number;
+  geometries: number;
+  textures: number;
+  programs: number;
+  dpr: number;
+}
+
+/** Read-only runtime/compute architecture telemetry. */
+export interface PerfHudRuntimeMetrics {
+  wasmCompiler?: string;
+  wasmKernels: number;
+  wasmReady: boolean;
+  sharedMemory: boolean;
+  wildMode: boolean;
+  heapLimitMb?: number;
+  peakMs?: number;
+}
+
 /** Full HUD update payload — pure formatters consume this. */
 interface PerfHudSnapshot {
   fps: number;
@@ -57,6 +78,8 @@ interface PerfHudSnapshot {
   world: PerfHudWorldMetrics;
   /** Social-field execution (ADR 0019), e.g. `3 cores · 96% off-thread`; omitted = not shown. */
   social?: string;
+  gpu?: PerfHudGpuMetrics;
+  runtime?: PerfHudRuntimeMetrics;
 }
 
 /** Format the timing row: `16 ms · p95 22 ms · 412 MB`. Pure. */
@@ -65,6 +88,30 @@ export function formatTimingLine(frameMs: number, p95Ms: number, heapMb: number)
   const p95 = p95Ms > 0 ? ` · p95 ${Math.round(p95Ms)} ms` : '';
   const heap = heapMb > 0 ? ` · ${Math.round(heapMb)} MB` : '';
   return ms + p95 + heap;
+}
+
+/** Format WebGL GPU throughput & resource counts. Pure. */
+export function formatGpuLine(gpu: PerfHudGpuMetrics): string {
+  const tris =
+    gpu.triangles >= 1_000_000
+      ? `${(gpu.triangles / 1_000_000).toFixed(2)}M`
+      : gpu.triangles >= 1_000
+        ? `${Math.round(gpu.triangles / 1_000)}k`
+        : `${Math.round(gpu.triangles)}`;
+  return `gpu ${Math.round(gpu.drawCalls)} dc · ${tris} tris · ${gpu.geometries}g/${gpu.textures}t/${gpu.programs}p · dpr ${gpu.dpr.toFixed(2)}`;
+}
+
+/** Format Zig WASM, SharedArrayBuffer, entropy mode, and peak/heap telemetry. Pure. */
+export function formatRuntimeLine(rt: PerfHudRuntimeMetrics, heapMb = 0): string {
+  const wasm = rt.wasmReady ? `zig ${rt.wasmCompiler ?? '0.17'} (${rt.wasmKernels}k)` : 'wasm off';
+  const sab = rt.sharedMemory ? 'sab' : 'copy';
+  const mode = rt.wildMode ? 'wild' : 'seeded';
+  const peak = rt.peakMs && rt.peakMs > 0 ? ` · max ${Math.round(rt.peakMs)} ms` : '';
+  const pct =
+    rt.heapLimitMb && rt.heapLimitMb > 0 && heapMb > 0
+      ? ` · heap ${Math.min(100, Math.round((heapMb / rt.heapLimitMb) * 100))}%`
+      : '';
+  return `${wasm} · ${sab} · ${mode}${peak}${pct}`;
 }
 
 /** Format the population row: `n 10,000/50,000 · links 40,120 · wild 640`. Pure. */
@@ -95,9 +142,11 @@ export function formatComputeLine(w: PerfHudWorldMetrics, social?: string): stri
 interface PerfHud {
   /** Update the readout. O(1) text writes only. */
   update(snapshot: PerfHudSnapshot): void;
+  /** Unmount the perf chip from the DOM (HMR / teardown safe). */
+  dispose(): void;
 }
 
-const NOOP: PerfHud = { update: () => undefined };
+const NOOP: PerfHud = { update: () => undefined, dispose: () => undefined };
 
 const EMPTY_WORLD: PerfHudWorldMetrics = {
   entities: 0,
@@ -143,6 +192,10 @@ export function mountPerfHud(currentTier: string): PerfHud {
   computeEl.className = 'perf-hud-metrics';
   computeEl.title =
     'Ambient numerical population only. WebGL draws the world; NPU inference is not active.';
+  const gpuEl = document.createElement('div');
+  gpuEl.className = 'perf-hud-metrics';
+  const runtimeEl = document.createElement('div');
+  runtimeEl.className = 'perf-hud-metrics';
 
   const tierRow = document.createElement('div');
   tierRow.className = 'perf-hud-row';
@@ -167,8 +220,10 @@ export function mountPerfHud(currentTier: string): PerfHud {
   // Keep execution provenance near the top of the chip, visible above the expanded toolbar.
   el.appendChild(computeEl);
   el.appendChild(timingEl);
+  el.appendChild(gpuEl);
   el.appendChild(popEl);
   el.appendChild(workerEl);
+  el.appendChild(runtimeEl);
   el.appendChild(tierRow);
   el.appendChild(hint);
   mountParent.appendChild(el);
@@ -180,9 +235,24 @@ export function mountPerfHud(currentTier: string): PerfHud {
       fpsEl.style.color = BUCKET_COLOR[bucket];
       qEl.textContent = `q: ${qualityLabel(snapshot.level)} · ${snapshot.tier}`;
       timingEl.textContent = formatTimingLine(snapshot.frameMs, snapshot.p95Ms, snapshot.heapMb);
+      if (snapshot.gpu) {
+        gpuEl.textContent = formatGpuLine(snapshot.gpu);
+        gpuEl.style.display = '';
+      } else {
+        gpuEl.style.display = 'none';
+      }
       popEl.textContent = formatPopulationLine(snapshot.world);
       workerEl.textContent = formatWorkerLine(snapshot.world);
       computeEl.textContent = formatComputeLine(snapshot.world, snapshot.social);
+      if (snapshot.runtime) {
+        runtimeEl.textContent = formatRuntimeLine(snapshot.runtime, snapshot.heapMb);
+        runtimeEl.style.display = '';
+      } else {
+        runtimeEl.style.display = 'none';
+      }
+    },
+    dispose(): void {
+      el.remove();
     },
   };
 }

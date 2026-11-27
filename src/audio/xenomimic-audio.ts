@@ -387,8 +387,15 @@ export class XenomimicAudioBus {
   update(metrics: XenomimicAudioMetrics): void {
     if (this.disposed) return;
     const p = mapXenomimicAudioMetrics(metrics, this.parameters);
+    const nextSilent = p.outputGain <= 0;
+    if (this.strictSilent && nextSilent) return;
     const now = this.context.currentTime;
-    this.strictSilent = p.outputGain <= 0;
+    this.strictSilent = nextSilent;
+
+    if (nextSilent) {
+      hardZero(this.output.gain, now);
+      return;
+    }
 
     target(this.carriers[0].frequency, p.baseHz, now);
     target(this.carriers[1].frequency, p.minorSecondHz, now);
@@ -404,9 +411,7 @@ export class XenomimicAudioBus {
     target(this.lfoGains[0].gain, p.lfoADepth, now);
     target(this.lfoGains[1].gain, p.lfoBDepth, now);
     target(this.panner.pan, p.pan, now);
-
-    if (this.strictSilent) hardZero(this.output.gain, now);
-    else target(this.output.gain, p.outputGain, now);
+    target(this.output.gain, p.outputGain, now);
   }
 
   /**

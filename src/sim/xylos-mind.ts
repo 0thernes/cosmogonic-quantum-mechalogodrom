@@ -117,6 +117,8 @@ export class XylosMind {
   private readonly features = new Float32Array(6);
   private readonly visits = new Uint32Array(8);
   private readonly rewards = new Float32Array(8);
+  /** Precomputed N x N Poincaré-disk geodesic attenuation table (coordinates are static after init). */
+  private readonly attenuationTable = new Float64Array(N * N);
   private lastAttention = 0;
   private velocityX = 0;
   private velocityZ = 0;
@@ -179,6 +181,20 @@ export class XylosMind {
     for (let g = 0; g < GROUPS; g++)
       for (let h = 0; h < GROUPS; h++)
         this.broadcastMap[g * GROUPS + h] = 0.2 + 0.12 * Math.cos((g + 1) * (h + 1));
+    const c = this.view.coordinates;
+    for (let i = 0; i < N; i++) {
+      const x = c[i * 2]!,
+        y = c[i * 2 + 1]!;
+      const dxSelf = 1 - x * x - y * y;
+      for (let j = 0; j < N; j++) {
+        const u = c[j * 2]!,
+          w = c[j * 2 + 1]!;
+        const d = Math.acosh(
+          Math.max(1, 1 + (2 * ((x - u) ** 2 + (y - w) ** 2)) / (dxSelf * (1 - u * u - w * w))),
+        );
+        this.attenuationTable[i * N + j] = 1 / (1 + d);
+      }
+    }
   }
 
   /**
@@ -282,17 +298,9 @@ export class XylosMind {
     return v;
   }
 
-  /** Poincaré disk geodesic attenuation, O(1); radii stay below .8. */
+  /** Poincaré disk geodesic attenuation, O(1) lookup from static precomputed table. */
   private edgeAttenuation(target: number, source: number): number {
-    const c = this.view.coordinates;
-    const x = c[target * 2]!,
-      y = c[target * 2 + 1]!;
-    const u = c[source * 2]!,
-      w = c[source * 2 + 1]!;
-    const d = Math.acosh(
-      1 + (2 * ((x - u) ** 2 + (y - w) ** 2)) / ((1 - x * x - y * y) * (1 - u * u - w * w)),
-    );
-    return 1 / (1 + d);
+    return this.attenuationTable[target * N + source]!;
   }
 
   /** Two admitted proposals; content is available to every specialist on the next beat. O(6²). */

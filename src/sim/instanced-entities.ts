@@ -98,6 +98,13 @@ interface Pool {
    * (phylum), y = species hue (morphotype), z = ascent (vel.y), w = girth (scale). By {@link packVitals3}.
    */
   vitals3: THREE.InstancedBufferAttribute;
+  /** Cached direct typed-array views for zero-deref per-entity hot loop writes. */
+  matArr: Float32Array;
+  colArr: Float32Array | null;
+  emArr: Float32Array;
+  vitArr: Float32Array;
+  vit2Arr: Float32Array;
+  vit3Arr: Float32Array;
   capacity: number;
   /** Live instances written this frame (reset each sync). */
   used: number;
@@ -690,6 +697,8 @@ export class InstancedEntityRenderer {
   private readonly pools: (Pool | null)[];
   /** geometry.id → cache index (remorph swaps geometry references at runtime). */
   private readonly geoIndex = new Map<number, number>();
+  /** Fast O(1) direct table for `geometry.id -> cache index` (-1 = unmapped), avoiding 10k Map lookups/frame. */
+  private readonly geoIdTable: Int32Array;
   /** Per-slot live counts for the current sync pass (pass 1 → pass 2). */
   private readonly counts: Uint32Array;
   /** Per-slot write cursors for pass 2. */
@@ -718,9 +727,20 @@ export class InstancedEntityRenderer {
     this.pools = Array.from<Pool | null>({ length: ctx.geos.length * 2 }).fill(null);
     this.counts = new Uint32Array(ctx.geos.length * 2);
     this.cursors = new Uint32Array(ctx.geos.length * 2);
+    let maxGid = 0;
     for (let i = 0; i < ctx.geos.length; i++) {
       const g = ctx.geos[i];
-      if (g) this.geoIndex.set(g.id, i);
+      if (g) {
+        this.geoIndex.set(g.id, i);
+        if (g.id > maxGid) maxGid = g.id;
+      }
+    }
+    this.geoIdTable = new Int32Array(Math.max(256, maxGid + 16)).fill(-1);
+    for (let i = 0; i < ctx.geos.length; i++) {
+      const g = ctx.geos[i];
+      if (g && g.id >= 0 && g.id < this.geoIdTable.length) {
+        this.geoIdTable[g.id] = i;
+      }
     }
   }
 
@@ -768,13 +788,16 @@ export class InstancedEntityRenderer {
     const cursors = this.cursors;
     counts.fill(0);
 
+    const geoTab = this.geoIdTable;
+    const geoLen = geoTab.length;
     // Pass 1 — census per pool slot.
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
       if (!e) continue; // invariant: list is dense
-      const gi = this.geoIndex.get(e.geometry.id);
-      if (gi === undefined) continue; // foreign geometry — never pooled
-      const k = poolKey(gi, e.material.transparent);
+      const gid = e.geometry.id;
+      const gi = gid >= 0 && gid < geoLen ? geoTab[gid]! : (this.geoIndex.get(gid) ?? -1);
+      if (gi < 0) continue; // foreign geometry — never pooled
+      const k = (gi << 1) | (e.material.transparent ? 1 : 0);
       counts[k] = (counts[k] ?? 0) + 1;
     }
 
@@ -795,9 +818,10 @@ export class InstancedEntityRenderer {
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
       if (!e) continue; // invariant: list is dense
-      const gi = this.geoIndex.get(e.geometry.id);
-      if (gi === undefined) continue;
-      const k = poolKey(gi, e.material.transparent);
+      const gid = e.geometry.id;
+      const gi = gid >= 0 && gid < geoLen ? geoTab[gid]! : (this.geoIndex.get(gid) ?? -1);
+      if (gi < 0) continue;
+      const k = (gi << 1) | (e.material.transparent ? 1 : 0);
       const pool = this.pools[k];
       if (!pool) continue; // invariant: ensured above
       const slot = cursors[k] ?? 0;
@@ -820,14 +844,18 @@ export class InstancedEntityRenderer {
   private trySyncWarm(list: readonly Entity[], mode: RenderMode, frame: InstanceFrame): boolean {
     const cursors = this.cursors;
     const night = frame.nightmare;
+    const geoTab = this.geoIdTable;
+    const geoLen = geoTab.length;
+    const pools = this.pools;
     cursors.fill(0);
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
       if (!e) continue;
-      const gi = this.geoIndex.get(e.geometry.id);
-      if (gi === undefined) continue;
-      const k = poolKey(gi, e.material.transparent);
-      const pool = this.pools[k];
+      const gid = e.geometry.id;
+      const gi = gid >= 0 && gid < geoLen ? geoTab[gid]! : (this.geoIndex.get(gid) ?? -1);
+      if (gi < 0) continue;
+      const k = (gi << 1) | (e.material.transparent ? 1 : 0);
+      const pool = pools[k];
       if (!pool) return false;
       const slot = cursors[k] ?? 0;
       if (slot >= pool.capacity) return false;
@@ -846,62 +874,56 @@ export class InstancedEntityRenderer {
     slot: number,
     night: number,
   ): void {
-    // Compose position/quaternion/scale STRAIGHT into the instanceMatrix array — the exact
-    // Matrix4.compose formula (same operations, same order ⇒ identical floats), skipping the
-    // e.updateMatrix() staging write + the setMatrixAt 16-float copy. In instanced mode the data
-    // meshes never join the scene graph, so nothing else consumes e.matrix (entities.ts sets
-    // matrixAutoUpdate=false). Measured: the two-call path was the largest share of sync CPU.
-    {
-      const m = pool.mesh.instanceMatrix.array as Float32Array;
-      const mo = slot * 16;
-      const q = e.quaternion;
-      const qx = q.x;
-      const qy = q.y;
-      const qz = q.z;
-      const qw = q.w;
-      const x2 = qx + qx;
-      const y2 = qy + qy;
-      const z2 = qz + qz;
-      const xx = qx * x2;
-      const xy = qx * y2;
-      const xz = qx * z2;
-      const yy = qy * y2;
-      const yz = qy * z2;
-      const zz = qz * z2;
-      const wx = qw * x2;
-      const wy = qw * y2;
-      const wz = qw * z2;
-      const sx = e.scale.x;
-      const sy = e.scale.y;
-      const sz = e.scale.z;
-      m[mo] = (1 - (yy + zz)) * sx;
-      m[mo + 1] = (xy + wz) * sx;
-      m[mo + 2] = (xz - wy) * sx;
-      m[mo + 3] = 0;
-      m[mo + 4] = (xy - wz) * sy;
-      m[mo + 5] = (1 - (xx + zz)) * sy;
-      m[mo + 6] = (yz + wx) * sy;
-      m[mo + 7] = 0;
-      m[mo + 8] = (xz + wy) * sz;
-      m[mo + 9] = (yz - wx) * sz;
-      m[mo + 10] = (1 - (xx + yy)) * sz;
-      m[mo + 11] = 0;
-      m[mo + 12] = e.position.x;
-      m[mo + 13] = e.position.y;
-      m[mo + 14] = e.position.z;
-      m[mo + 15] = 1;
-    }
-    const c = e.material.color;
-    const em = e.material.emissive;
-    const eI = e.material.emissiveIntensity;
-    const a = pool.emissive.array as Float32Array;
-    const o = slot * 4;
-    const ic = pool.mesh.instanceColor;
-    const colors = ic ? (ic.array as Float32Array) : null;
+    const m = pool.matArr;
+    const mo = slot << 4;
+    const q = e.quaternion;
+    const qx = q.x;
+    const qy = q.y;
+    const qz = q.z;
+    const qw = q.w;
+    const x2 = qx + qx;
+    const y2 = qy + qy;
+    const z2 = qz + qz;
+    const xx = qx * x2;
+    const xy = qx * y2;
+    const xz = qx * z2;
+    const yy = qy * y2;
+    const yz = qy * z2;
+    const zz = qz * z2;
+    const wx = qw * x2;
+    const wy = qw * y2;
+    const wz = qw * z2;
+    const sc = e.scale;
+    const sx = sc.x;
+    const sy = sc.y;
+    const sz = sc.z;
+    const pos = e.position;
+    m[mo] = (1 - (yy + zz)) * sx;
+    m[mo + 1] = (xy + wz) * sx;
+    m[mo + 2] = (xz - wy) * sx;
+    m[mo + 3] = 0;
+    m[mo + 4] = (xy - wz) * sy;
+    m[mo + 5] = (1 - (xx + zz)) * sy;
+    m[mo + 6] = (yz + wx) * sy;
+    m[mo + 7] = 0;
+    m[mo + 8] = (xz + wy) * sz;
+    m[mo + 9] = (yz - wx) * sz;
+    m[mo + 10] = (1 - (xx + yy)) * sz;
+    m[mo + 11] = 0;
+    m[mo + 12] = pos.x;
+    m[mo + 13] = pos.y;
+    m[mo + 14] = pos.z;
+    m[mo + 15] = 1;
+
+    const mat = e.material;
+    const c = mat.color;
+    const em = mat.emissive;
+    const eI = mat.emissiveIntensity;
+    const a = pool.emArr;
+    const o = slot << 2;
+    const colors = pool.colArr;
     const co = slot * 3;
     if (night > 0) {
-      // Inverted, channel-permuted ("glitched") colour: target = vec3(1) - c.bgr, then a
-      // per-instance 3-way channel rotation by (listIndex % 3) so the inversion is non-uniform.
       const ir = 1 - c.b;
       const ig = 1 - c.g;
       const ib = 1 - c.r;
@@ -914,7 +936,6 @@ export class InstancedEntityRenderer {
         colors[co + 1] = c.g + (tg - c.g) * night;
         colors[co + 2] = c.b + (tb - c.b) * night;
       }
-      // Emissive inverted + hotter, so the glow goes wrong too.
       const eIn = eI * (1 + 0.6 * night);
       a[o] = (em.r + (1 - em.b - em.r) * night) * eIn;
       a[o + 1] = (em.g + (1 - em.g - em.g) * night) * eIn;
@@ -929,29 +950,21 @@ export class InstancedEntityRenderer {
       a[o + 1] = em.g * eI;
       a[o + 2] = em.b * eI;
     }
-    a[o + 3] = e.material.transparent ? Math.max(e.material.opacity, MIN_ALPHA) : 1;
-    // V-VITALS: pack this organism's REAL state into the per-instance vitals lane that drives the
-    // GPU effect suite. Defensive — a bare data-mesh lacking full EntityData packs zeros, never NaN.
+    a[o + 3] = mat.transparent ? Math.max(mat.opacity, MIN_ALPHA) : 1;
     const ud = e.userData;
     const vel = ud.vel as THREE.Vector3 | undefined;
-    packVitals(
-      pool.vitals.array as Float32Array,
-      o,
-      ud.energy,
-      ud.age,
-      ud.life,
-      ud.act,
-      vel ? vel.length() : 0,
-    );
-    packVitals2(pool.vitals2.array as Float32Array, o, ud.strategy, ud.payoff, ud.setGroup, ud.qP);
-    packVitals3(
-      pool.vitals3.array as Float32Array,
-      o,
-      ud.phylum,
-      ud.mi,
-      vel ? vel.y : 0,
-      e.scale.x, // the market-driven render scale (girth = wealth made geometric)
-    );
+    let speed = 0;
+    let velY = 0;
+    if (vel !== undefined) {
+      const vx = vel.x;
+      const vy = vel.y;
+      const vz = vel.z;
+      velY = vy;
+      speed = Math.sqrt(vx * vx + vy * vy + vz * vz);
+    }
+    packVitals(pool.vitArr, o, ud.energy, ud.age, ud.life, ud.act, speed);
+    packVitals2(pool.vit2Arr, o, ud.strategy, ud.payoff, ud.setGroup, ud.qP);
+    packVitals3(pool.vit3Arr, o, ud.phylum, ud.mi, velY, sx);
   }
 
   /** Publish live counts and clipped GPU upload ranges after either sync path writes pool slots. */
@@ -1068,7 +1081,21 @@ export class InstancedEntityRenderer {
     const ic = mesh.instanceColor;
     if (ic) ic.setUsage(THREE.DynamicDrawUsage);
     this.scene.add(mesh);
-    return { mesh, emissive, vitals, vitals2, vitals3, capacity, used: 0 };
+    return {
+      mesh,
+      emissive,
+      vitals,
+      vitals2,
+      vitals3,
+      matArr: mesh.instanceMatrix.array as Float32Array,
+      colArr: ic ? (ic.array as Float32Array) : null,
+      emArr: emissive.array as Float32Array,
+      vitArr: vitals.array as Float32Array,
+      vit2Arr: vitals2.array as Float32Array,
+      vit3Arr: vitals3.array as Float32Array,
+      capacity,
+      used: 0,
+    };
   }
 
   /** Replace a pool with a doubled-capacity successor (event-driven, rare). */

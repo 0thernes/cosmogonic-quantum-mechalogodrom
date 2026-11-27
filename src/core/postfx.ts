@@ -78,22 +78,24 @@ const GRAVITATIONAL_LENS_SHADER: THREE.ShaderMaterialParameters & {
       float s = uStrength;
       if (abs(s) < 0.0008) { gl_FragColor = texture2D(tDiffuse, vUv); return; }
       // Aspect-correct so the influence region is a circle, not an ellipse.
+      float safeAspect = max(uAspect, 1e-4);
+      float safeRadius = max(uRadius, 1e-4);
       vec2 d = vUv - uCenter;
-      d.x *= uAspect;
+      d.x *= safeAspect;
       float r = length(d) + 1e-6;
-      float rN = r / uRadius;
+      float rN = r / safeRadius;
       // Smooth bell that peaks at the centre and vanishes by the influence radius.
       float bell = exp(-rN * rN * 2.2);
       vec2 dir = d / r;
       // Radial deflection (signed) + a little frame-drag swirl.
-      float defl = s * bell * uRadius;
+      float defl = s * bell * safeRadius;
       float swirl = s * bell * 0.6;
       vec2 t = vec2(-dir.y, dir.x); // tangent
-      vec2 off = dir * defl + t * swirl * uRadius;
+      vec2 off = dir * defl + t * swirl * safeRadius;
       // Un-correct the aspect on the X component before sampling.
-      vec2 sampleUv = vUv - vec2(off.x / uAspect, off.y);
+      vec2 sampleUv = vUv - vec2(off.x / safeAspect, off.y);
       // Chromatic dispersion: shorter wavelengths bend more (blue sampled farther along the offset).
-      vec2 ab = vec2(off.x / uAspect, off.y) * 0.35;
+      vec2 ab = vec2(off.x / safeAspect, off.y) * 0.35;
       float rC = texture2D(tDiffuse, sampleUv - ab).r;
       float gC = texture2D(tDiffuse, sampleUv).g;
       float bC = texture2D(tDiffuse, sampleUv + ab).b;
@@ -159,7 +161,7 @@ export class PostFx {
     this.uStrength = u.uStrength as THREE.IUniform<number>;
     this.uRadius = u.uRadius as THREE.IUniform<number>;
     this.uAspect = u.uAspect as THREE.IUniform<number>;
-    this.aspect = initW / Math.max(1, initH);
+    this.aspect = Math.max(1, initW) / Math.max(1, initH);
     this.uAspect.value = this.aspect;
     this.setSize(initW, initH);
   }
@@ -187,6 +189,16 @@ export class PostFx {
   }
 
   /**
+   * True when the composer will actually modify pixels (an active singularity lens OR enabled
+   * cinematic bloom). When false on the default 'lens' pipeline, the lens shader is an exact
+   * passthrough (`|uStrength| < 0.0008` and no bloom), so {@link Engine.render} can render
+   * directly to the antialiased backbuffer and avoid two idle full-screen FBO passes per frame.
+   */
+  get needsComposer(): boolean {
+    return this.lensActive || (this.bloom !== null && this.bloom.enabled);
+  }
+
+  /**
    * Explicit bloom toggle. The runtime frame monitor keeps this enabled; this exists for manual fallback
    * paths/tests and is a no-op on the default 'lens' pipeline (no bloom built). Render-only — no sim state
    * touched, determinism-safe. O(1).
@@ -202,8 +214,8 @@ export class PostFx {
     // renders the whole lens/bloom chain at the boot-time DPR. Both engine resize paths call this AFTER
     // renderer.setPixelRatio, so the fresh ratio is picked up. The following setSize applies the new dims.
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
-    this.composer.setSize(w, h);
-    this.aspect = w / Math.max(1, h);
+    this.composer.setSize(Math.max(1, w), Math.max(1, h));
+    this.aspect = Math.max(1, w) / Math.max(1, h);
     this.uAspect.value = this.aspect;
   }
 

@@ -1,10 +1,13 @@
 node_modules/
-dist/
+/dist/
 site/
 coverage/
+lean/.lake/
+paper/build/
 *.log
 .env
 .env.*
+!.env.example
 .DS_Store
 Thumbs.db
 verify/

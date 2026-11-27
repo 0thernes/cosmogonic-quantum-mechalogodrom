@@ -747,20 +747,46 @@ export class EntityBrainField {
     }
   }
 
-  /** Full-fidelity runtime fast path: same arithmetic/order as `forward`, minus packed-storage decode. */
+  /** Full-fidelity runtime fast path: same arithmetic/order as `forward`, minus packed-storage decode & inner-loop branches. */
   private forwardFp32(base: number, genes: Float32Array): void {
     const s = this.senses;
     const hid = this.hidden;
     const out = this.out;
+    const s0 = s[0]!;
+    const s1 = s[1]!;
+    const s2 = s[2]!;
+    const s3 = s[3]!;
+    const s4 = s[4]!;
+    const s5 = s[5]!;
     let w = base;
     for (let h = 0; h < BRAIN_HIDDEN; h++) {
-      let acc = genes[w++] ?? 0; // bias
-      for (let i = 0; i < BRAIN_IN; i++) acc += (genes[w++] ?? 0) * (s[i] ?? 0);
+      const acc =
+        genes[w]! +
+        genes[w + 1]! * s0 +
+        genes[w + 2]! * s1 +
+        genes[w + 3]! * s2 +
+        genes[w + 4]! * s3 +
+        genes[w + 5]! * s4 +
+        genes[w + 6]! * s5;
+      w += 7;
       hid[h] = Math.tanh(acc);
     }
+    const h0 = hid[0]!;
+    const h1 = hid[1]!;
+    const h2 = hid[2]!;
+    const h3 = hid[3]!;
+    const h4 = hid[4]!;
+    const h5 = hid[5]!;
     for (let o = 0; o < BRAIN_OUT; o++) {
-      let acc = genes[w++] ?? 0; // bias
-      for (let h = 0; h < BRAIN_HIDDEN; h++) acc += (genes[w++] ?? 0) * (hid[h] ?? 0);
+      const acc =
+        genes[w]! +
+        genes[w + 1]! * h0 +
+        genes[w + 2]! * h1 +
+        genes[w + 3]! * h2 +
+        genes[w + 4]! * h3 +
+        genes[w + 5]! * h4 +
+        genes[w + 6]! * h5;
+      w += 7;
       out[o] = Math.tanh(acc);
     }
   }

@@ -35,4 +35,17 @@ describe('MemoryOrchestra.recall', () => {
     expect(mem.recall(ctx, 2).length).toBe(2);
     expect(mem.recall(ctx, 4).length).toBe(4);
   });
+
+  test('causal graph ring preserves live edges after wrapping past 32 causal writes', () => {
+    const mem = new MemoryOrchestra();
+    const ctx = [1, 0, 0, 0, 0, 0, 0, 0];
+    // Write 35 records with causal links (wraps the 64-slot = 32-edge ring buffer).
+    for (let i = 0; i < 35; i++) {
+      mem.write('obs', i, 0.8, i, [1, 0, 0, 0, 0, 0, 0, 0], i > 0 ? i - 1 : 0);
+    }
+    // Verify internal gCount stayed saturated at 64 rather than resetting to 6 on wrap.
+    const gCount = (mem as unknown as { gCount: number }).gCount;
+    expect(gCount).toBe(64);
+    expect(mem.recall(ctx, 4).length).toBe(4);
+  });
 });

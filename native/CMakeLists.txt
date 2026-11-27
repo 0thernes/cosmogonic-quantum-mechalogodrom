@@ -32,18 +32,25 @@ endif()
 
 # Jolt is ON by default (V18): the shipping-AAA rigid-body engine drives the specimens. Set
 # -DCQM_WITH_JOLT=OFF to fall back to the self-contained built-in impulse solver (no network fetch).
-option(CQM_WITH_JOLT  "Link Jolt Physics for rigid-body specimen dynamics" ON)
-option(CQM_WITH_IMGUI "Link Dear ImGui for an in-window debug HUD"          OFF)
+option(CQM_WITH_JOLT         "Link Jolt Physics for rigid-body specimen dynamics"       ON)
+option(CQM_WITH_IMGUI        "Link Dear ImGui for an in-window debug HUD"               OFF)
+option(CQM_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer"   OFF)
+option(CQM_ENABLE_LIBFUZZER  "Enable libFuzzer harness target (cqm_apex_fuzz)"          OFF)
 
 include(FetchContent)
 include(CTest)
 
-# Header-only APEX reproduction gate. This has no windowing/OpenGL dependency and compares the C++
-# kernels against fixed vectors emitted by the authoritative TypeScript oracle.
+# Header-only APEX reproduction & fuzzing gates. Neither has a windowing/OpenGL dependency.
 if(BUILD_TESTING)
   add_executable(cqm_apex_golden apex/apex_golden.cpp)
   target_include_directories(cqm_apex_golden PRIVATE apex)
   add_test(NAME cqm_apex_golden COMMAND cqm_apex_golden)
+
+  add_executable(cqm_apex_fuzz fuzz/apex_fuzz.cpp)
+  target_include_directories(cqm_apex_fuzz PRIVATE apex)
+  if(NOT CQM_ENABLE_LIBFUZZER)
+    add_test(NAME cqm_apex_fuzz COMMAND cqm_apex_fuzz)
+  endif()
 endif()
 
 # ── GLFW (windowing/input) ───────────────────────────────────────────────────
@@ -121,16 +128,35 @@ if(CQM_WITH_IMGUI)
 endif()
 
 if(MSVC)
-  target_compile_options(cqm_native PRIVATE /W4 /permissive- /O2 /fp:strict)
+  target_compile_options(cqm_native PRIVATE /W4 /permissive- /fp:strict $<$<NOT:$<CONFIG:Debug>>:/O2>)
   if(BUILD_TESTING)
-    target_compile_options(cqm_apex_golden PRIVATE /W4 /permissive- /O2 /fp:strict)
+    target_compile_options(cqm_apex_golden PRIVATE /W4 /permissive- /fp:strict $<$<NOT:$<CONFIG:Debug>>:/O2>)
+    target_compile_options(cqm_apex_fuzz PRIVATE /W4 /permissive- /fp:strict $<$<NOT:$<CONFIG:Debug>>:/O2>)
   endif()
 else()
   # Reproducibility contracts require IEEE-safe math; unsafe floating-point reassociation can
   # invalidate finite/NaN semantics or cross-platform golden vectors.
-  target_compile_options(cqm_native PRIVATE -Wall -Wextra -O3 -ffp-contract=off -fno-fast-math)
+  target_compile_options(cqm_native PRIVATE -Wall -Wextra -ffp-contract=off -fno-fast-math $<$<NOT:$<CONFIG:Debug>>:-O3>)
   if(BUILD_TESTING)
-    target_compile_options(cqm_apex_golden PRIVATE -Wall -Wextra -O2 -ffp-contract=off -fno-fast-math)
+    target_compile_options(cqm_apex_golden PRIVATE -Wall -Wextra -ffp-contract=off -fno-fast-math $<$<NOT:$<CONFIG:Debug>>:-O2>)
+    target_compile_options(cqm_apex_fuzz PRIVATE -Wall -Wextra -ffp-contract=off -fno-fast-math $<$<NOT:$<CONFIG:Debug>>:-O2>)
+  endif()
+  if(CQM_ENABLE_SANITIZERS)
+    target_compile_options(cqm_native PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+    target_link_options(cqm_native PRIVATE -fsanitize=address,undefined)
+    if(BUILD_TESTING)
+      target_compile_options(cqm_apex_golden PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+      target_link_options(cqm_apex_golden PRIVATE -fsanitize=address,undefined)
+      target_compile_options(cqm_apex_fuzz PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+      target_link_options(cqm_apex_fuzz PRIVATE -fsanitize=address,undefined)
+    endif()
+  endif()
+  if(CQM_ENABLE_LIBFUZZER AND BUILD_TESTING)
+    # Optional clang libFuzzer instrumentation (-DCQM_ENABLE_LIBFUZZER=ON) targeting the dedicated
+    # LLVMFuzzerTestOneInput harness (never cqm_apex_golden, which defines its own main()).
+    target_compile_definitions(cqm_apex_fuzz PRIVATE CQM_LIBFUZZER=1)
+    target_compile_options(cqm_apex_fuzz PRIVATE -fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer)
+    target_link_options(cqm_apex_fuzz PRIVATE -fsanitize=fuzzer,address,undefined)
   endif()
 endif()
 

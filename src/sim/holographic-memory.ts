@@ -271,6 +271,12 @@ export class HolographicMemory {
 
 const EPISODE_CAP = 64;
 const SYMBOL_COUNT = 12;
+const SEM_COS = new Float64Array(HRR_DIM);
+const SEM_SIN = new Float64Array(HRR_DIM);
+for (let i = 0; i < HRR_DIM; i++) {
+  SEM_COS[i] = Math.cos(i * 0.13);
+  SEM_SIN[i] = Math.sin(i * 0.13);
+}
 
 /** Typed event records for event-sourced narrative (enum as numeric for tight arrays). */
 export const NARRATIVE_EVENT = {
@@ -405,8 +411,10 @@ class PersistentNarrative {
     if (sal < 0.65) return;
     const weight = (planIdx >= 0 ? ((planIdx % 7) + 1) * 0.04 : 0.02) * sal;
     const phaseOff = planIdx >= 0 ? planIdx : 0;
+    const cp = Math.cos(phaseOff);
+    const sp = Math.sin(phaseOff);
     for (let i = 0; i < HRR_DIM; i++) {
-      const basis = Math.cos(i * 0.13 + phaseOff);
+      const basis = SEM_COS[i]! * cp - SEM_SIN[i]! * sp;
       this.semTrace[i] = 0.94 * (this.semTrace[i] ?? 0) + weight * basis; // multi-res semantic accumulation
     }
   }
@@ -416,9 +424,11 @@ class PersistentNarrative {
    */
   narrativeBias(planIdx = 0): number {
     const phaseOff = planIdx >= 0 ? planIdx : 0;
+    const cp = Math.cos(phaseOff);
+    const sp = Math.sin(phaseOff);
     let proj = 0;
     for (let i = 0; i < HRR_DIM; i++) {
-      proj += (this.semTrace[i] ?? 0) * Math.cos(i * 0.13 + phaseOff);
+      proj += (this.semTrace[i] ?? 0) * (SEM_COS[i]! * cp - SEM_SIN[i]! * sp);
     }
     let causalNet = 0;
     const n = Math.min(this.count, this.cap);

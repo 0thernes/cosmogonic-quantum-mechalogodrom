@@ -1,0 +1,121 @@
+# yaml-language-server: $schema=./repo-standard.schema.json
+standard: "1.2.0"
+name: "cosmogonic-quantum-mechalogodrom"
+description: "Experimental artificial-life simulation platform for embodied synthetic cognition, procedural morphogenesis, and catalytic/quantum-inspired mathematical substrates."
+owner: "Alexander Stephen Donahue (0thernes)"
+year: 2026
+project_type: "research"
+stack:
+  - "node"
+  - "zig"
+  - "c-cpp"
+
+flags:
+  public: true
+  package: auto
+  visual: auto
+  ui: auto
+  native: auto
+  ai: auto
+  personal_data: false
+  service: false
+  deployed: false
+  api: false
+  perf: true
+  concurrent: true
+  numeric: true
+  experimental: true
+  ml: false
+  formal: true
+
+items:
+  A01: { status: done, evidence: "README.md" }
+  A02: { status: done, evidence: "README.md" }
+  A03: { status: done, evidence: "README.md, package.json" }
+  A04: { status: done, evidence: "README.md, examples/README.md" }
+  A05: { status: done, evidence: "README.md" }
+  A06: { status: done, evidence: "LICENSE" }
+  A07: { status: done, evidence: "CHANGELOG.md" }
+  A08: { status: done, evidence: "CHANGELOG.md, VERSION, CITATION.cff, package.json" }
+  A09: { status: done, evidence: "tests/, zig/src/root.zig" }
+  A10: { status: done, evidence: ".github/workflows/ci.yml" }
+  A11: { status: done, evidence: ".github/workflows/release.yml" }
+  A12: { status: done, evidence: ".gitignore" }
+  A13: { status: done, evidence: ".gitattributes, .editorconfig" }
+  A14: { status: done, evidence: "CONTRIBUTING.md" }
+  A15: { status: done, evidence: "CODE_OF_CONDUCT.md" }
+  A16: { status: done, evidence: "SECURITY.md" }
+  A17: { status: done, evidence: "SUPPORT.md" }
+  A18: { status: done, evidence: ".github/ISSUE_TEMPLATE/" }
+  A19: { status: done, evidence: "package.json" }
+  A20: { status: done, evidence: "docs/architecture.md, docs/ARCHITECTURE-2026-06-26.md" }
+  A21: { status: done, evidence: "docs/adr/" }
+  A22: { status: done, evidence: "CITATION.cff" }
+  A23: { status: done, evidence: "git log" }
+  A24: { status: done, evidence: ".gitignore" }
+  A25: { status: done, evidence: ".github/workflows/ci.yml" }
+  A26: { status: done, evidence: "docs/media/social-preview.svg" }
+  A27: { status: done, evidence: ".github/workflows/pages.yml" }
+  A28: { status: done, evidence: "package.json" }
+  A29: { status: done, evidence: "ROADMAP.md, ROADMAP-2026-06-26.md" }
+  A30: { status: done, evidence: ".github/labels.tsv" }
+  A31: { status: done, evidence: "justfile, package.json" }
+  A32: { status: done, evidence: "AGENTS.md, CLAUDE.md, GEMINI.md, .cursor/rules/build-standard.mdc, llms.txt" }
+  A33: { status: done, evidence: ".env.example, docs/configuration.md" }
+  A34: { status: n/a, note: "Client-side simulation and static Pages artifact; not a multi-tenant production service." }
+  A35: { status: done, evidence: "docs/operations.md" }
+  A36: { status: n/a, note: "Static Pages deployment via .github/workflows/pages.yml; no stateful server rollback." }
+  A37: { status: done, evidence: "tests/perf-budget.test.ts, docs/benchmarks.md" }
+  A38: { status: done, evidence: "README.md, README.zh-CN.md, docs/DESIGN-SYSTEM-2026-06-26.md" }
+  A39: { status: done, evidence: "NOTICE.md, THIRD-PARTY-NOTICES.md" }
+  A40: { status: done, evidence: "docs/ai.md, src/server/ai-sandbox.ts" }
+  A41: { status: done, evidence: "docs/upgrading.md" }
+  A42: { status: done, evidence: "README.md" }
+  A43: { status: done, evidence: "examples/README.md, examples/catalytic-and-wasm.ts, lab/" }
+  A44: { status: done, evidence: "docs/faq.md, docs/glossary.md" }
+  A45: { status: n/a, note: "Does not collect, store, or process personal data." }
+  B01: { status: done, evidence: "justfile, REPLICATION.md, package.json" }
+  B02: { status: done, evidence: "package.json, bun.lock, zig/build.zig" }
+  B03: { status: done, evidence: "tests/determinism.test.ts, src/math/rng.ts" }
+  B04: { status: done, evidence: "CLAIMS.md" }
+  B05: { status: done, evidence: "CLAIMS.md, tests/catalytic-register.test.ts, tests/determinism.test.ts" }
+  B06: { status: done, evidence: "tests/hardening-cycle1-boundaries.test.ts, tests/ai-sandbox.test.ts" }
+  B07: { status: done, evidence: "tests/hardening-cycle1-boundaries.test.ts, tests/" }
+  B08: { status: done, evidence: "tests/determinism.test.ts, native/apex/apex_golden.cpp" }
+  B09: { status: n/a, note: "Not an external RPC/REST service." }
+  B10: { status: done, evidence: "tests/catalytic-register.test.ts, tests/hardening-cycle1-boundaries.test.ts" }
+  B11: { status: done, evidence: "tests/catalytic-register.test.ts, tests/zig-bridge.test.ts, native/apex/apex_golden.cpp" }
+  B12: { status: done, evidence: "native/apex/apex_golden.cpp, tests/catalytic-register.test.ts" }
+  B13: { status: done, evidence: "tests/, scripts/canonical-receipts.ts" }
+  B14: { status: done, evidence: "tests/determinism.test.ts, tests/catalytic-register.test.ts" }
+  B15: { status: done, evidence: "native/CMakeLists.txt, native/fuzz/apex_fuzz.cpp, tests/hardening-cycle1-boundaries.test.ts" }
+  B16: { status: done, evidence: "native/CMakeLists.txt" }
+  B17: { status: done, evidence: "package.json, tsconfig.json" }
+  B18: { status: done, evidence: "tsconfig.json" }
+  B19: { status: done, evidence: "src/core/worker-pool.ts, tests/social-field-worker.test.ts" }
+  B20: { status: done, evidence: "tests/hardening-cycle1-boundaries.test.ts, src/math/scalar.ts" }
+  B21: { status: n/a, note: "Not a distributed network service." }
+  B22: { status: done, evidence: "lean/Challenge.lean, lean/Solution.lean, lean/VerifyAxioms.lean, lean/formalization.yaml, lean/results/six_kernel_audit.txt" }
+  B23: { status: n/a, note: "No TLA+ or Alloy model in this repository." }
+  B24: { status: n/a, note: "Implemented in TypeScript, Zig 0.17.0, and C++20." }
+  B25: { status: n/a, note: "No CBMC/Kani harness in this repository." }
+  B26: { status: done, evidence: "docs/benchmarks.md, docs/BENCHMARKS-2026-06-26.md, bench/index.ts" }
+  B27: { status: done, evidence: "tests/perf-budget.test.ts, docs/benchmarks.md" }
+  B28: { status: done, evidence: "docs/reports/ORGANISM-INTELLIGENCE-V4-RESULTS-2026-07-11.md" }
+  B29: { status: done, evidence: "docs/reports/ORGANISM-INTELLIGENCE-V4-RESULTS-2026-07-11.md" }
+  B30: { status: done, evidence: "docs/reports/ORGANISM-INTELLIGENCE-V4-RESULTS-2026-07-11.md" }
+  B31: { status: done, evidence: "docs/reports/ORGANISM-INTELLIGENCE-V4-RESULTS-2026-07-11.md" }
+  B32: { status: done, evidence: "docs/preregistration.md, DEVIATIONS.md" }
+  B33: { status: n/a, note: "Not an ML training benchmark repository." }
+  B34: { status: done, evidence: "evals/README.md, evals/run-evals.ts, tests/ai-sandbox.test.ts, tests/cqm-capability-law.test.ts" }
+  B35: { status: done, evidence: ".github/workflows/ci.yml, .github/workflows/codeql.yml, scripts/sbom.ts" }
+  B36: { status: done, evidence: "docs/threat-model.md, SECURITY.md" }
+  B37: { status: done, evidence: ".github/workflows/release.yml" }
+  B38: { status: done, evidence: ".github/workflows/release.yml" }
+  B39: { status: done, evidence: "data/MANIFEST.sha256, CLAIMS.md" }
+  B40: { status: done, evidence: "docs/run-log.md, docs/VERIFICATION-ANALYTICAL-DATA.md" }
+  B41: { status: done, evidence: "LIMITATIONS.md, CLAIMS.md" }
+  B42: { status: done, evidence: "CLAIMS.md, LIMITATIONS.md" }
+  B43: { status: done, evidence: "REPLICATION.md" }
+  B44: { status: done, evidence: "REPLICATION.md, justfile" }
+  B45: { status: done, evidence: "docs/reviews/2026-11-26-hardening-audit.md, docs/AUDIT-LOG.md" }

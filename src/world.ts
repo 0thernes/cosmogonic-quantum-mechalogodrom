@@ -1275,6 +1275,7 @@ export class World {
   /** RUN ALL / AUTO mode buttons (V7.2), or null when the picker DOM is absent. */
   private algoAllBtn: HTMLElement | null = null;
   private algoAutoBtn: HTMLElement | null = null;
+  private algoAutoFlashTimer: ReturnType<typeof setTimeout> | null = null;
   /** Sorted-ness of the active field, 0 (chaotic) .. 1 (sorted) — picker progress. */
   private sortedFraction = 0;
   /** Round-robin cursor for RUN ALL mode (which field each blended proposal draws from). */
@@ -1340,6 +1341,7 @@ export class World {
   private readonly apexBrain: ApexBrain;
   private lastApexThought: ApexThought | null = null;
   private lastApexGrowth: ApexGrowthStage | null = null;
+  private cachedApexSnap: ReturnType<ApexBrain['snapshot']> | null = null;
   /** Current APEX growth stage (null until first apex tick). Read by the architect panel. */
   get apexGrowth(): ApexGrowthStage | null {
     return this.lastApexGrowth;
@@ -1910,7 +1912,9 @@ export class World {
     this.portalShield = new PortalShield(ctx); // USER: the god-tier Super/APEX bodies shimmer at the void
     this.superPanel = new SuperPanel();
     this.pantheonArchitecturePanel = new PantheonArchitecturePanel();
-    this.pantheonArchitecturePanel.setApexSource(() => this.apexBrain.snapshot());
+    this.pantheonArchitecturePanel.setApexSource(
+      () => (this.cachedApexSnap ??= this.apexBrain.snapshot()),
+    );
     // NOTE: legacy single register removed; 5 SUPER CREATURES register their own purses below (ECON 9000+i).
     // F-SUPER V32: the masterful many-eyed apex BODY (god-jewel shader) — additive, draws no rng.
     // F-BRAIN V42: every organism's compact 70-param genome brain, on its OWN seeded sub-stream (so the
@@ -2233,6 +2237,10 @@ export class World {
     this.browserComputeGeneration++;
     // HMR/runtime teardown otherwise discards the last food lifecycle checkpoint before pagehide.
     this.persistBigTreeEcology();
+    if (this.algoAutoFlashTimer !== null) {
+      clearTimeout(this.algoAutoFlashTimer);
+      this.algoAutoFlashTimer = null;
+    }
     this.disposeAbort.abort();
     this.audio.dispose();
     // Terminate worker pool threads (ADR 0010)
@@ -2787,16 +2795,11 @@ export class World {
       this.xenomimicEntityActivation,
       connectomeActivity,
     );
-    // The swarm feels the sky and the ground it wades through: storm/void weather stirs it, and local
-    // metabolic pollution (waste → fertilizer boost ≥ 1) raises agitation where beings have fed.
+    // The swarm feels the sky and the ground it wades through: storm/void weather stirs it, and
+    // domain-mean metabolic pollution (camera-independent for determinism) raises agitation.
     const weatherAgit =
       World.XENO_WEATHER_AGITATION[s.weatherIdx % World.XENO_WEATHER_AGITATION.length] ?? 0.1;
-    const camPos = this.engine.camera.position;
-    const xenoWasteLoad = clamp(
-      (this.wasteEcology.regrowBoost(camPos.x, camPos.z) - 1) / 1.2,
-      0,
-      1,
-    );
+    const xenoWasteLoad = clamp((this.wasteEcology.meanRegrowBoost() - 1) / 1.2, 0, 1);
     xenomimicCouplings.chaos = clamp(
       Math.max(s.chaos / CHAOS_MAX, connectomeActivity) + weatherAgit * 0.25 + xenoWasteLoad * 0.15,
       0,
@@ -3220,10 +3223,12 @@ export class World {
 
     const rdStride = activeCadence?.reactionDiffusionStride ?? 1;
     if (activeCadence) {
-      // Audit #246: the JS 9-point step (with the chaos reaction gain) is the single reference path;
-      // the WASM kernel lacks the gain and uses a 5-point Laplacian, so it is no longer used live.
       if (s.frame % rdStride === 0) {
-        this.rd.step();
+        if (this.isWildMode()) {
+          this.rd.stepZigFast(1);
+        } else {
+          this.rd.step();
+        }
       }
     } else {
       this.rd.step();
@@ -3736,35 +3741,42 @@ export class World {
         };
         confidence: number;
       }> = [];
-      // Deep SuperMind telemetry is intentionally materialized only on this UI cadence. Runtime couplings use
-      // readCoupling(), so the per-frame cognition loop never pays for QGT/qubit/reservoir snapshot allocation.
-      this.superMindSnap = null;
+      // Deep SuperMind telemetry is intentionally materialized only on this UI cadence for the PRIME Archon (i = 0).
+      // Non-prime Archons (i = 1..4) use archonSummary() to avoid 4 redundant 6-qubit QGT + 4,096-Pauli-magic scans.
+      this.superMindSnap = this.superMinds[0]?.snapshot?.() ?? null;
       for (let i = 0; i < APEX_INDIVIDUATED; i++) {
         const archonSnap = this.superCreatures[i]?.snapshot();
-        const mindSnap = this.superMinds[i]?.snapshot?.() ?? null;
-        if (i === 0) this.superMindSnap = mindSnap;
+        const summary =
+          i === 0 && this.superMindSnap
+            ? {
+                plan: this.superMindSnap.plan,
+                emotion: this.superMindSnap.emotion,
+                consciousness: this.superMindSnap.consciousness,
+                confidence: this.superMindSnap.metacog?.confidence ?? 0,
+              }
+            : (this.superMinds[i]?.archonSummary?.() ?? null);
         archonInfos.push({
           archetype: GODFORMS[i] ?? 'ARCHON',
-          plan: archonSnap?.plan ?? mindSnap?.plan ?? 'REST',
+          plan: archonSnap?.plan ?? summary?.plan ?? 'REST',
           emotion: archonSnap?.emotion ??
-            mindSnap?.emotion ?? { valence: 0, arousal: 0, dominance: 0 },
-          surprise: archonSnap?.surprise ?? mindSnap?.consciousness.surprise ?? 0,
+            summary?.emotion ?? { valence: 0, arousal: 0, dominance: 0 },
+          surprise: archonSnap?.surprise ?? summary?.consciousness.surprise ?? 0,
           intent: {
             aggression: archonSnap?.intent.aggression ?? 0,
             deception: archonSnap?.intent.deception ?? 0,
-            curiosity: archonSnap?.intent.curiosity ?? mindSnap?.consciousness.novelty ?? 0,
+            curiosity: archonSnap?.intent.curiosity ?? summary?.consciousness.novelty ?? 0,
           },
           consciousness: {
-            dreaming: mindSnap?.consciousness.dreaming ?? 0,
-            hallucinating: mindSnap?.consciousness.hallucinating ?? 0,
-            reasoning: mindSnap?.consciousness.reasoning ?? 0,
-            selfAware: mindSnap?.consciousness.selfAware ?? 0,
-            novelty: mindSnap?.consciousness.novelty ?? 0,
-            ignition: mindSnap?.consciousness.ignition ?? 0,
-            phi: mindSnap?.consciousness.phi ?? 0,
-            workspace: mindSnap?.consciousness.workspace ?? 0,
+            dreaming: summary?.consciousness.dreaming ?? 0,
+            hallucinating: summary?.consciousness.hallucinating ?? 0,
+            reasoning: summary?.consciousness.reasoning ?? 0,
+            selfAware: summary?.consciousness.selfAware ?? 0,
+            novelty: summary?.consciousness.novelty ?? 0,
+            ignition: summary?.consciousness.ignition ?? 0,
+            phi: summary?.consciousness.phi ?? 0,
+            workspace: summary?.consciousness.workspace ?? 0,
           },
-          confidence: mindSnap?.metacog?.confidence ?? 0,
+          confidence: summary?.confidence ?? 0,
         });
       }
       const soupSnap = this.primordialSoup.snapshot();
@@ -3829,7 +3841,7 @@ export class World {
       window.dispatchEvent(
         new CustomEvent('cqm:brain-snapshots', {
           detail: {
-            apex: this.apexBrain.snapshot(),
+            apex: (this.cachedApexSnap ??= this.apexBrain.snapshot()),
             apexGrowth: this.lastApexGrowth,
             mecha: this.lastMechaBrainSnap,
             glyphs: this.lastGlyphSnaps,
@@ -4420,6 +4432,7 @@ export class World {
       ap.novelty = clamp(primeMindOut?.consciousness?.novelty ?? 0, 0, 1);
       ap.level = this.superEvos[0]!.view().level; // the Abomination reads the prime Archon's level
       this.lastApexThought = this.apexBrain.tick(ap);
+      this.cachedApexSnap = null;
       // #109: one apex snapshot per frame (it builds every organ view, incl. a 16-bin DFT).
       const raw = this.apexOrganRaw;
       const apexBeat = this.apexBrain.organActivityInto(raw);
@@ -4551,7 +4564,7 @@ export class World {
             }
           }
         }
-        const rot = s.frame % ARCHON_CHANNELS;
+        const rot = Math.floor(s.frame / 120) % ARCHON_CHANNELS;
         void this.emergenceAngles.evolveEshkolProgram(
           `archon-${rot}`,
           primeCoupling?.consciousness.phi ?? 0,
@@ -7202,8 +7215,8 @@ export class World {
     }
     // +250 new organisms born at the core, as a tight blob (was doBurst → now a deliberate central cluster).
     this.doBurstAt(this.sv2.set(0, PLATFORM_FLOOR + 30, 0), 250, 90);
-    // The apocalypse brands the ground itself.
-    for (let i = 0; i < 3; i++) this.rd.perturb(this.rng(), this.rng(), 9);
+    // The apocalypse brands the ground itself (UI-triggered -> uiRng so core seeded stream stays clean).
+    for (let i = 0; i < 3; i++) this.rd.perturb(this.uiRng(), this.uiRng(), 9);
   }
 
   /**
@@ -7566,14 +7579,12 @@ export class World {
     this.selectAlgo(s.algoIdx + 1, false); // fromUser=false keeps AUTO mode engaged
     if (prev !== s.algoIdx) {
       this.algoActiveEl?.classList.add('algo-auto-flash');
-      // Clear/guard the flash-off timer on dispose so it can't fire against a torn-down panel.
-      const flashId = setTimeout(() => {
+      if (this.algoAutoFlashTimer !== null) clearTimeout(this.algoAutoFlashTimer);
+      this.algoAutoFlashTimer = setTimeout(() => {
+        this.algoAutoFlashTimer = null;
         if (!this.disposeAbort.signal.aborted)
           this.algoActiveEl?.classList.remove('algo-auto-flash');
       }, 420);
-      this.disposeAbort.signal.addEventListener('abort', () => clearTimeout(flashId), {
-        once: true,
-      });
       const name = cyc(ALGOS, s.algoIdx).name;
       this.hud.showSector(`AUTO ▸ ${name}`);
     }

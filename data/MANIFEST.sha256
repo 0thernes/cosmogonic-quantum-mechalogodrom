@@ -1,0 +1,9 @@
+4da32c265babd974cfd66972763feeec1d52e5273af23da750ebb9736bb5705d  docs/alife/cqm-alife-audit.pdf
+d8e40fca745de2c97e0fc9a55179c094c539eb946ed1878d54ab5275d194ef54  docs/alife/cqm-capability-profile.json
+86d8d6a129b85cd18422171e701c5e1a0927f68793fc0f555243a70fabe7fc08  docs/alife/cqm-capability-estimates.json
+2f8de636571e118eaa48fe8c210fdc68120d11f838f7d541f62da1b559ae2240  docs/reports/assets/cross-being-neural-causality-v1.csv
+d45ed500f7779d38ad202b8e09213001e9cfa75205de6866d04f69a892baaa7c  docs/reports/assets/organism-intelligence-causal-benchmark-v4.json
+47ab35d0a5ee9056be09736dac7e5e3839ef01fcbcfa652c192d055a0b648778  docs/reports/assets/organism-intelligence-v4-phase-a-preregistration.json
+58cc6de6b5a542edb5a1c02093eaef99b89b8cbccb66d3fcfa63e4d51fa950ef  docs/reports/assets/phase-b-mechanism-development-v3.csv
+d7cbe40007f87bb6442786edd36a4ff49437295017efefc99f537a5685b0b520  docs/reports/assets/phase-b-mechanism-development-v3.json
+42dcaa17799325217036b629692a51a09cf1827e9270c52e29fa0a0c1c37725c  zig/zig-out/cqm_kernels.wasm

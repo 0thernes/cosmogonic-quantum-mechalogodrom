@@ -241,6 +241,7 @@ export class DomeFeeding {
         entities.disposeManyDescending(this.deathIndices);
       }
     }
+    if (dt <= 0) return;
     // (3) eaten organisms re-enter ELSEWHERE.
     while ((this.respawns[this.respawnHead]?.at ?? Infinity) <= t) {
       const r = this.respawns[this.respawnHead++];

@@ -1,0 +1,7 @@
+---
+description: Canonical repository rules and Build Standard v1.2.0 discipline
+globs: "**/*"
+alwaysApply: true
+---
+
+Read and follow `AGENTS.md` as the single source of truth for repository instructions, CQM-25 capability governance, direct-to-`main` commit workflow (no pull requests ever), and `bun run check` gate verification.

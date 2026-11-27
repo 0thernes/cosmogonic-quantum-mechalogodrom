@@ -1,0 +1,14 @@
+name	color	description
+bug	d73a4a	Broken behavior where implementation violates its contract or produces wrong output
+error	b60205	Concrete failure state: build error, type error, runtime exception, or invalid syntax
+issue	e99695	Tracked engineering defect, hygiene violation, or degraded runtime behavior
+problem	d93f0b	User- or researcher-visible failure of a workflow, replication step, or performance budget
+concern	fbca04	Maintainability, security, or reproducibility risk requiring mitigation
+dilemma	f9d0c4	Tradeoff between competing constraints documented via ADR or explicit design choice
+conflict	c2e0c6	Contradiction between two files, versions, schemas, receipts, or documentation surfaces
+gap	0075ca	Missing required artifact, test, documentation section, or verification check
+hole	5319e7	Incomplete guard, unhandled edge case, or missing numerical boundary check
+blindspot	1d76db	Unmonitored failure mode, untested input class, or unmeasured runtime assumption
+security	ee0701	Security vulnerability, sandbox boundary, or supply-chain hardening item
+performance	0e8a16	Frame-time, memory, WebAssembly, or Catalytic Computing optimization
+documentation	0052cc	Living documentation, claims, limitations, errata, or replication update

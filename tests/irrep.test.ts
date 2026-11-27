@@ -194,4 +194,25 @@ describe('Wigner 6j / 9j recoupling symbols (Racah)', () => {
     // Choose triangles with empty overlap for x.
     expect(wigner9j(0, 0, 0, 0, 0, 0, 3, 3, 0)).toBe(0);
   });
+
+  test('9j stays exact when intermediate x exceeds IRREP_J_MAX (j > 4 regression)', () => {
+    // Closed-form reduction (Edmonds 6.4.14): { a b c; d e f; g h 0 } = δ_{cf} δ_{gh} (-1)^{b+c+d+g}
+    // / sqrt((2c+1)(2g+1)) * { a b c; e d g }. For a=b=d=e=5, c=f=g=h=6, intermediate x runs up to 11 > 8.
+    const a = 5;
+    const b = 5;
+    const c = 6;
+    const d = 5;
+    const e = 5;
+    const f = 6;
+    const g = 6;
+    const h = 6;
+    const expected =
+      ((b + c + d + g) % 2 === 0 ? 1 : -1) *
+      (wigner6j(a, b, c, e, d, g) / Math.sqrt((2 * c + 1) * (2 * g + 1)));
+    const actual = wigner9j(a, b, c, d, e, f, g, h, 0);
+    expect(Math.abs(actual - expected)).toBeLessThan(1e-10);
+    // Also check a symmetric high-j case with x reaching 12: { 6 6 2; 6 6 2; 2 2 0 } (phase (-1)^(6+2+6+2) = +1)
+    const exp2 = wigner6j(6, 6, 2, 6, 6, 2) / Math.sqrt(5 * 5);
+    expect(Math.abs(wigner9j(6, 6, 2, 6, 6, 2, 2, 2, 0) - exp2)).toBeLessThan(1e-10);
+  });
 });

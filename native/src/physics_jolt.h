@@ -165,7 +165,10 @@ class ReliquaryPhysics {
       bcs.mRestitution = restitution;
       bcs.mLinearDamping = linDamp;
       bcs.mAngularDamping = angDamp;
+      bcs.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
+      bcs.mMassPropertiesOverride.mMass = std::max(b.mass, 1e-3f);
       JPH::BodyID id = bi.CreateAndAddBody(bcs, JPH::EActivation::Activate);
+      if (id.IsInvalid()) continue;
       ids_.push_back(id);
       bodies_.push_back(b);
     }
@@ -280,7 +283,10 @@ class ReliquaryPhysics {
       bcs.mRestitution = restitution;
       bcs.mLinearDamping = linDamp;
       bcs.mAngularDamping = angDamp;
+      bcs.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
+      bcs.mMassPropertiesOverride.mMass = std::max(f.mass, 1e-3f);
       JPH::BodyID id = bi.CreateAndAddBody(bcs, JPH::EActivation::Activate);
+      if (id.IsInvalid()) continue;
       ids_.push_back(id);
       bodies_.push_back(f);
     }

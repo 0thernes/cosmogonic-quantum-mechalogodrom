@@ -36,7 +36,7 @@ const FUSION_DIM = 64;
 const GEOMETRY_SENSE_NEUTRAL = 0.5;
 
 function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
+  return v > 0 ? (v < 1 ? v : 1) : 0;
 }
 
 // ── Pair-based spike-timing-dependent plasticity (STDP) on the variant→fusion gains ──
@@ -62,12 +62,12 @@ export function stdpWeightDelta(
   aMinus = STDP_A_MINUS,
   tau = STDP_TAU,
 ): number {
-  if (dt === 0 || tau <= 0) return 0;
+  if (!Number.isFinite(dt) || !Number.isFinite(tau) || dt === 0 || tau <= 0) return 0;
   return dt > 0 ? aPlus * Math.exp(-dt / tau) : -aMinus * Math.exp(dt / tau);
 }
 
 function clampRange(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
+  return v > lo ? (v < hi ? v : hi) : lo;
 }
 
 interface Subnet {
@@ -325,14 +325,23 @@ export class MechalogodromBrain {
 
   tick(p: MechalogodromBrainPercept): MechalogodromBrainSnapshot {
     this.beat++;
-    this.senses[0] = p.fusion;
-    this.senses[1] = clamp01(p.dimension / 99);
-    this.senses[2] = clamp01(p.power / 10000);
-    this.senses[3] = p.chaos;
-    this.senses[4] = p.warp;
-    this.senses[5] = p.apexVitality;
-    this.senses[6] = p.apexTranscendence;
-    this.senses[7] = p.apexAgony;
+    const pFusion = Number.isFinite(p.fusion) ? p.fusion : 0;
+    const pDimension = Number.isFinite(p.dimension) ? p.dimension : 0;
+    const pPower = Number.isFinite(p.power) ? p.power : 0;
+    const pChaos = Number.isFinite(p.chaos) ? p.chaos : 0;
+    const pWarp = Number.isFinite(p.warp) ? p.warp : 0;
+    const pApexVitality = Number.isFinite(p.apexVitality) ? p.apexVitality : 0;
+    const pApexTranscendence = Number.isFinite(p.apexTranscendence) ? p.apexTranscendence : 0;
+    const pApexAgony = Number.isFinite(p.apexAgony) ? p.apexAgony : 0;
+
+    this.senses[0] = pFusion;
+    this.senses[1] = clamp01(pDimension / 99);
+    this.senses[2] = clamp01(pPower / 10000);
+    this.senses[3] = pChaos;
+    this.senses[4] = pWarp;
+    this.senses[5] = pApexVitality;
+    this.senses[6] = pApexTranscendence;
+    this.senses[7] = pApexAgony;
 
     let dom = 0;
     let domAct = -1;
@@ -341,7 +350,11 @@ export class MechalogodromBrain {
     for (let v = 0; v < VARIANT_COUNT; v++) {
       // EMBODIED sense: sub-brain v perceives ITS OWN shell's live mathematical invariant — the one
       // percept that differs across the ten (all others are shared world scalars).
-      const embodied = geometry ? geometry[v] : GEOMETRY_SENSE_NEUTRAL;
+      const rawEmbodied = geometry ? geometry[v] : GEOMETRY_SENSE_NEUTRAL;
+      const embodied =
+        rawEmbodied !== undefined && Number.isFinite(rawEmbodied)
+          ? rawEmbodied
+          : GEOMETRY_SENSE_NEUTRAL;
       this.senses[8] = clamp01(embodied ?? GEOMETRY_SENSE_NEUTRAL);
       const out = this.variantOuts[v]!;
       forward(this.variants[v]!, this.senses, this.scratch, out);
@@ -371,7 +384,7 @@ export class MechalogodromBrain {
 
     let actSum = 0;
     for (let i = 0; i < FUSION_DIM; i++) actSum += Math.abs(this.latent[i]!);
-    const activity = clamp01(actSum / FUSION_DIM + p.fusion * 0.3);
+    const activity = clamp01(actSum / FUSION_DIM + pFusion * 0.3);
 
     // ── STDP UPDATE (variant→fusion gains) ── pre = a variant firing above the population mean; post =
     // the fusion mind igniting. Nearest-neighbour pairing against the last opposite spike, exponential
@@ -417,13 +430,13 @@ export class MechalogodromBrain {
     for (let v = 0; v < VARIANT_COUNT; v++) gainDivergence += Math.abs(this.gain[v]! - 1);
     this.plasticity = clamp01(gainDivergence / VARIANT_COUNT);
 
-    const strangeness = clamp01(Math.abs(p.dimension) / 99 + p.warp * 0.2);
+    const strangeness = clamp01(Math.abs(pDimension) / 99 + pWarp * 0.2);
     const consciousnessProxy = clamp01(
       activity * 0.35 +
-        p.apexTranscendence * 0.35 +
-        p.apexVitality * 0.2 -
-        p.apexAgony * 0.15 +
-        p.fusion * 0.15,
+        pApexTranscendence * 0.35 +
+        pApexVitality * 0.2 -
+        pApexAgony * 0.15 +
+        pFusion * 0.15,
     );
 
     // 0..1 progress toward the 5M DESIGNED budget (matches the emitted roadmapParams and the doc
@@ -443,7 +456,7 @@ export class MechalogodromBrain {
       beat: this.beat,
       designedParams: this.designedParams,
       liveParams: this.liveParams,
-      fusion: p.fusion,
+      fusion: pFusion,
       activity,
       strangeness,
       consciousnessProxy,

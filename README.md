@@ -8,7 +8,7 @@
 [![License: Non-Commercial Research & Play](https://img.shields.io/badge/License-Non--Commercial%20Research%20%26%20Play-2ea043.svg)](./LICENSE)
 [![Bun](https://img.shields.io/badge/Bun-1.3-black?logo=bun&logoColor=white)](https://bun.sh)
 [![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](./tsconfig.json)
-[![tests](https://img.shields.io/badge/tests-3729%20exact-brightgreen)](./tests)
+[![tests](https://img.shields.io/badge/tests-3779%20exact-brightgreen)](./tests)
 [![coverage](https://img.shields.io/badge/coverage-84.64%25%20line%20%C2%B7%2082.21%25%20func-success)](./docs/TECHNICAL-SPECIFICATION-2026-06-26.md)
 [![audit](https://img.shields.io/badge/inspection-500%20points-success)](./docs/500-POINT-INSPECTION-2026-06-26.md)
 [![Tsotchke](https://img.shields.io/badge/Tsotchke-REAL__MIT__CORPUS-purple)](https://github.com/tsotchke)
@@ -18,12 +18,13 @@
 [![QRNG](https://img.shields.io/badge/QRNG-v3__Toeplitz-10b981)](https://github.com/tsotchke/quantum_rng)
 [![libirrep](https://img.shields.io/badge/libirrep-v1.5.0__prerelease-ec4899)](https://github.com/tsotchke/libirrep)
 [![SbNN](https://img.shields.io/badge/SbNN-v0.5.0__MinSR-6366f1)](https://github.com/tsotchke/spin_based_neural_network)
-[![Zig WASM](https://img.shields.io/badge/Zig-0.17.0__WASM__18__Kernels-f7a41d?logo=zig&logoColor=white)](./zig/src/root.zig)
+[![Zig WASM](https://img.shields.io/badge/Zig-0.17.0__WASM__26__Kernels-f7a41d?logo=zig&logoColor=white)](./zig/src/root.zig)
 [![NHSI](https://img.shields.io/badge/NHSI-Progress__Dashboard-blue)](./docs/NHSI-PROGRESS-DASHBOARD-2026-06-26.md)
 
 The Tsotchke badges identify upstream source versions used as references for CQM adaptations;
 [the integration ledger](./docs/TSOTCHKE-INTEGRATION-MAP-2026-06-26.md) documents each integration's
-scope. The Zig badge counts the 18 kernel functions exported by the embedded WASM module.
+scope. The Zig badge counts the kernel functions exported by the embedded WASM module.
+**Maintenance status:** active · [Claims](./CLAIMS.md) · [Limitations](./LIMITATIONS.md) · [Errata](./ERRATA.md) · [Replication](./REPLICATION.md).
 
 Cosmogonic Quantum Mechalogodrom is an experimental platform for artificial life, embodied synthetic
 cognition and procedural morphogenesis, from individual beings to worlds across scales. Its adaptive
@@ -59,9 +60,14 @@ former nine-axis peer rubric is retained below as historical comparison material
 or rank transfer to CQM-25.
 
 What this repository does and does not claim is set out in [CLAIMS.md](./CLAIMS.md),
-[LIMITATIONS.md](./LIMITATIONS.md) and [ERRATA.md](./ERRATA.md). It contains no Lean or other formal-methods
-code. "Digital biologics", "NHSI" and the consciousness or sentience labels are names of software modules
-and research directions; they do not assert biological life, sentience, consciousness or super-intelligence.
+[LIMITATIONS.md](./LIMITATIONS.md) and [ERRATA.md](./ERRATA.md). The zero-Mathlib Lean 4.35.0
+formalization in [lean/](./lean/formalization.yaml) verifies 11 discrete algebraic, catalytic,
+stencil, parallel-partition and conservation invariants (`0 sorry`, standard axioms only, audited
+across 5 distinct Lean kernel implementations in [lean/results/six_kernel_audit.txt](./lean/results/six_kernel_audit.txt));
+it does **not** formally verify Three.js/WebGL rendering, JavaScript IEEE-754 execution or full
+simulation dynamics. "Digital biologics", "NHSI" and the consciousness or sentience labels are names
+of software modules and research directions; they do not assert biological life, sentience,
+consciousness or super-intelligence.
 
 The [legacy construct crosswalk](./docs/alife/cqm-capability-profile.html#crosswalk) corresponds to
 **19 of the 25** constructs. Social communication, individuality, resource maintenance, homeostasis,
@@ -80,7 +86,7 @@ conceptual correspondence, not measurement or validation of CQM-25 protocols; no
   certified indicators or consciousness.
 
 - Package/source version: **v0.23.0**.
-- Exact tracked-suite receipt: **3,729 tests / 0 fail**. Portable public coverage floor: **84.64% line / 82.21% func**.
+- Exact tracked-suite receipt: **3,779 tests / 0 fail**. Portable public coverage floor: **84.64% line / 82.21% func**.
 - **Standing & xeno-A-life position (readable synthesis):** [Comprehensive Standing Report (MD)](./docs/reports/2026-07-12-COMPREHENSIVE-STANDING-AND-XENO-ALIFE-POSITION.md) · [HTML](./docs/reports/2026-07-12-COMPREHENSIVE-STANDING-AND-XENO-ALIFE-POSITION.html) — engineering card, historical 113-system matrix (a point-in-time snapshot, followed by the historical 155-system rubric; current capability authority is CQM-25), SuperCreature/SuperMind/Apex/Mechalogodrom deep dive, capital/ISAL path. Apex minds are **xeno multi-faculty scaffolds** (not OpenWorm bio-twins; not claimed sentience). Preserves V4/Phase-B failure-forward boundaries.
 - **Dome ecology verification:** [Xenomimic tether and Big Tree evidence report](./docs/reports/DOME-ECOLOGY-VERIFICATION-2026-07-14.md) — canonical food, five-second simulation-time respawn, sanctuary transitions, temporary visits, resident controllers, social cleanup, performance, browser evidence, and explicit limitations.
 
@@ -604,7 +610,7 @@ full gate with same-seed determinism preserved. The major arcs:
   ported primitive. The whole apex beat is now measured honestly: **~1.99 ms** per `SuperMind.think()`
   (range 1.41–5.62 ms) and **~9.77 ms** for the staggered 5-mind batch (~58% of a 60 fps frame, which is
   why 5 minds run staggered against 20 light echoes); the older sub-millisecond / `<2%` GOAL5 claim is
-  superseded until re-proven. **3,729 exact tracked tests · 0 fail (receipts enforced) · 84.64% line / 82.21% func portable coverage floor.**
+  superseded until re-proven. **3,779 exact tracked tests · 0 fail (receipts enforced) · 84.64% line / 82.21% func portable coverage floor.**
   <!-- cqm-sync:local-measurement:start -->
   **Latest Windows-local measurement: 3,297 tests / 0 fail / 3,589,864 assertions at `93.60%` line / `91.61%` func.**
   <!-- cqm-sync:local-measurement:end -->
@@ -645,9 +651,11 @@ live architecture, ERD, and sequence diagrams rendered with Mermaid, and
 | **Sentience Lab**     | https://0thernes.github.io/cosmogonic-quantum-mechalogodrom/lab/sentience     |
 | **Bible**             | https://0thernes.github.io/cosmogonic-quantum-mechalogodrom/bible.html        |
 
-Project contact: **0_0@0thernes.art** · org site **https://0thernes.art** (Pages host the app above).
+Project contact: **0_0@0thernes.art** · author site **https://0thernes.art** (Pages host the app above).
 
-Useful next commands:
+## Usage and Examples
+
+Useful next commands (see [examples/README.md](./examples/README.md) and [REPLICATION.md](./REPLICATION.md) for runnable deterministic reproduction recipes):
 
 ```sh
 bun test          # unit tests

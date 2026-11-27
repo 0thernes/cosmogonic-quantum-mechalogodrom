@@ -20,8 +20,12 @@ audit
 
 ## Simulation and indicators
 
-- The repository contains no formal-methods code. Its evidence is software tests, seeded
-  reproducibility checks and documentation receipts.
+- The in-repo Lean 4.35.0 formalization (`lean/`, 11 discrete invariant theorems `C1`–`C11` plus
+  non-vacuity witness `nonvac_all_cqm_hypotheses`) proves only abstract algebraic, catalytic,
+  stencil, parallel-partition, and conservation properties. It does **not** verify Three.js/WebGL
+  rendering, JavaScript JIT / IEEE-754 floating-point rounding, Zig WASM code generation, C++20
+  binaries, or end-to-end simulation dynamics; those rely on software tests, differential checks,
+  seeded reproducibility checks, and documentation receipts.
 - Consciousness, sentience and Butlin-style indicators are computational proxies. They are not
   evidence of experience, and the hard problem is not addressed.
 - "Digital biologics", "NHSI", "Archons" and similar names label software modules and design themes.
@@ -33,5 +37,5 @@ audit
 
 - Many documents under `docs/` use a mythopoetic register. Where such text conflicts with this file
   or with [CLAIMS.md](./CLAIMS.md), these two files take precedence.
-- Some surfaces still carry legal-entity wording or older wording that this pass did not edit; they
-  are listed in [ERRATA.md](./ERRATA.md).
+- Frozen artifacts (such as `docs/alife/cqm-alife-audit.pdf`) retain their original embedded metadata;
+  known metadata errata and resolved source-tree corrections are tracked in [ERRATA.md](./ERRATA.md).

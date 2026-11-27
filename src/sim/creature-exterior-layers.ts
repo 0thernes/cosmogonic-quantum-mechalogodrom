@@ -653,7 +653,7 @@ export class MechaExteriorAbomination {
         this.group.add(seg);
       }
     }
-    edges.dispose();
+    // `edges` is shared by all 48 CRT column LineSegments and disposed once in dispose().
     for (let z = 0; z < 6; z++) {
       const s = 1.4 + z * 0.45;
       const g = new THREE.BoxGeometry(s, s, s);

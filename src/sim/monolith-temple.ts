@@ -205,10 +205,10 @@ export class MonolithTemple {
 
         // MENGER SPONGE (Iñigo Quílez): a cube recursively carved with cubic cavities — the exact
         // nested-cube / faceted-cube geometry of the reference images, done as a real SDF fractal.
-        float mapCore(vec3 p){
+        float mapCore(vec3 p, mat2 rXZ, mat2 rXY){
           vec3 q = (p - uCenter) / 26.0;
-          q.xz *= rot(uTime * 0.06);
-          q.xy *= rot(uTime * 0.045);
+          q.xz *= rXZ;
+          q.xy *= rXY;
           float d = sdBox(q, vec3(1.0));
           float s = 1.0;
           for(int m=0; m<4; m++){
@@ -224,18 +224,20 @@ export class MonolithTemple {
           return d * 26.0;
         }
 
-        vec3 calcNormal(vec3 p){
+        vec3 calcNormal(vec3 p, mat2 rXZ, mat2 rXY){
           const vec2 e = vec2(0.08, 0.0);
           return normalize(vec3(
-            mapCore(p+e.xyy) - mapCore(p-e.xyy),
-            mapCore(p+e.yxy) - mapCore(p-e.yxy),
-            mapCore(p+e.yyx) - mapCore(p-e.yyx)
+            mapCore(p+e.xyy, rXZ, rXY) - mapCore(p-e.xyy, rXZ, rXY),
+            mapCore(p+e.yxy, rXZ, rXY) - mapCore(p-e.yxy, rXZ, rXY),
+            mapCore(p+e.yyx, rXZ, rXY) - mapCore(p-e.yyx, rXZ, rXY)
           ));
         }
 
         void main(){
           vec3 ro = cameraPosition;
           vec3 rd = normalize(vWorldPos - ro);
+          mat2 rXZ = rot(uTime * 0.06);
+          mat2 rXY = rot(uTime * 0.045);
 
           // Start raymarching near the proxy bounding sphere entry and allow up to 2000 units
           // so the Menger Core never clips out when the camera is > 360 units away in the ±675 arena.
@@ -245,7 +247,7 @@ export class MonolithTemple {
           bool hit = false;
           for(int i=0;i<96;i++){
             p = ro + rd * t;
-            float d = mapCore(p);
+            float d = mapCore(p, rXZ, rXY);
             coreMin = min(coreMin, length(p - uCenter));
             if(d < 0.02){ hit = true; break; }
             if(t > maxD) break;
@@ -261,14 +263,14 @@ export class MonolithTemple {
             return;
           }
 
-          vec3 n = calcNormal(p);
+          vec3 n = calcNormal(p, rXZ, rXY);
           vec3 v = -rd;
           float fres = pow(clamp(1.0 - max(dot(n, v), 0.0), 0.0, 1.0), 3.0);
 
           // MONOCHROME: near-black cube body, read only by a white fresnel rim + ambient occlusion of
           // the recursion depth. A razor-thin, near-symmetric chromatic split at the very edge is the
           // only concession to the prism (kept white-ish; NO neon).
-          float ao = clamp(mapCore(p + n * 4.0) / 4.0, 0.0, 1.0);
+          float ao = clamp(mapCore(p + n * 4.0, rXZ, rXY) / 4.0, 0.0, 1.0);
           vec3 body = vec3(0.02) + vec3(0.06) * ao;
           float chroma = uDispersion * 0.35;
           float rimR = pow(clamp(1.0 - max(dot(n, v + vec3(chroma, 0.0, 0.0)), 0.0), 0.0, 1.0), 3.0);

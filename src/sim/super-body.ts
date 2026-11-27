@@ -127,10 +127,12 @@ void LEGS; // GOAL5 wild multi-appendage counts; used in geo loops or future
 function patchGodJewel(
   mat: THREE.MeshStandardMaterial,
   u: Record<string, THREE.IUniform>,
-  variant = 0,
-  seed = 0,
+  _variant = 0,
+  _seed = 0,
 ): void {
-  mat.customProgramCacheKey = () => 'godjewel_' + variant + '_' + seed;
+  // Neither variant nor seed is interpolated into the GLSL source (variant is uniform float uVariant);
+  // sharing one program cache key compiles a single 9-octave fBm PBR shader instead of dozens on boot.
+  mat.customProgramCacheKey = () => 'godjewel_v1';
   mat.onBeforeCompile = (shader) => {
     for (const k in u) shader.uniforms[k] = u[k] as THREE.IUniform;
     shader.vertexShader = shader.vertexShader
@@ -1465,8 +1467,17 @@ export class SuperBodySystem implements BigTreeActorSource {
    * killed to a stark form-light, and the vertex morph quantized into hard slabs. `level` 0 = full jewel
    * (default, byte-identical to before), 1 = full brutalist. Folds into the shared shader uniform. O(1).
    */
+  private brutalAppliedLevel = -1;
+  private brutalAppliedStyle = -1;
+
   setBrutalism(level: number): void {
-    this.brutalism = clampf(level, 0, 1);
+    const clamped = clampf(level, 0, 1);
+    if (clamped === this.brutalAppliedLevel && this.brutalStyle === this.brutalAppliedStyle) {
+      return;
+    }
+    this.brutalAppliedLevel = clamped;
+    this.brutalAppliedStyle = this.brutalStyle;
+    this.brutalism = clamped;
     this.u.uBrutalism.value = this.brutalism;
     // BRUTALISM: crossfade the STATIC appendage materials (arms/wings/mouths/legs/chrome rings) from
     // their captured base toward concrete so the whole apex body goes monolithic, not just the core

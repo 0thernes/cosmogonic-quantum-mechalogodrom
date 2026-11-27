@@ -132,6 +132,13 @@ describe('MechaBlaze', () => {
     mb.update(entities, 1, 0); // frozen
     expect(mb.kills).toBe(0);
     expect(entities.list.length).toBe(1);
+    // Kill at t=1, then advance paused (dt=0) at t=10: due respawn must NOT fire while paused.
+    mb.update(entities, 1, DT);
+    expect(mb.kills).toBe(1);
+    expect(mb.stats().pending).toBe(1);
+    mb.update(entities, 10, 0);
+    expect(entities.list.length).toBe(0);
+    expect(mb.stats().pending).toBe(1);
     mb.dispose();
   });
 

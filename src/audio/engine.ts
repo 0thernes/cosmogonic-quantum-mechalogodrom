@@ -585,7 +585,7 @@ export class AudioEngine {
    * V7.1 — "nothing repetitive"). No-op until {@link init} has run and SFX are on. O(1).
    */
   play(type: SfxType): void {
-    if (!this.ctx || !this.sfxGain || !this._sfxOn) return;
+    if (!this.ctx || !this.sfxGain || !this._sfxOn || this._muted) return;
     const band = SFX_FAMILY_BANDS[type];
     const cursor = this.bandCursor.get(band.start) ?? Math.floor(this.rng() * band.count);
     this.bandCursor.set(band.start, cursor + 1);
@@ -599,7 +599,7 @@ export class AudioEngine {
    * toggle. O(1).
    */
   playId(n: number): void {
-    if (!this.ctx || !this.sfxGain || !this._sfxOn) return;
+    if (!this.ctx || !this.sfxGain || !this._sfxOn || this._muted) return;
     const i = ((Math.floor(n) % this.palette.length) + this.palette.length) % this.palette.length;
     const spec = this.palette[i];
     if (spec) this.synth(spec, this.rng());
@@ -610,7 +610,7 @@ export class AudioEngine {
    * Round-robin within the band + per-trigger jitter, like {@link play}.
    */
   playExtra(name: string): void {
-    if (!this.ctx || !this.sfxGain || !this._sfxOn) return;
+    if (!this.ctx || !this.sfxGain || !this._sfxOn || this._muted) return;
     const band = SFX_EXTRA_BANDS[name];
     if (!band) return;
     const cursor = this.bandCursor.get(band.start) ?? Math.floor(this.rng() * band.count);
@@ -633,7 +633,7 @@ export class AudioEngine {
    * lone wanderer.
    */
   playNhiSocial(socialLevel: number = 0.5): void {
-    if (!this.ctx || !this.sfxGain || !this._sfxOn) return;
+    if (!this.ctx || !this.sfxGain || !this._sfxOn || this._muted) return;
     const t = this.ctx.currentTime;
     const level = Number.isFinite(socialLevel) ? Math.max(0, Math.min(1, socialLevel)) : 0;
     // Boost the SFX bus for this chorus, then restore to the CONSTANT base — never the live
@@ -775,15 +775,14 @@ export class AudioEngine {
     gn.connect(out);
     o.start(t);
     o.stop(t + spec.dur + 0.05);
-    // FM modulator → carrier frequency. Depth is clamped to 80% of the (jittered) carrier so
-    // the instantaneous frequency can never swing negative — WebAudio clamps a negative
-    // frequency to ~0, which silenced the tails of the most alien specs when the carrier
-    // ramped toward 20-28 Hz with depths up to 600 Hz (audit 13d).
+    // FM modulator → carrier frequency. Depth is clamped to 80% of the minimum carrier frequency
+    // across the entire pitch envelope so downward sweeps can never swing negative.
+    const fMin = spec.f2 > 0 ? Math.min(f0, f1, Math.max(20, spec.f2 * jf)) : Math.min(f0, f1);
     if (spec.fmRatio > 0 && spec.fmDepth > 0) {
       const mod = ctx.createOscillator();
       const mg = ctx.createGain();
       mod.frequency.value = f0 * spec.fmRatio;
-      mg.gain.value = Math.min(spec.fmDepth, f0 * 0.8);
+      mg.gain.value = Math.min(spec.fmDepth, fMin * 0.8);
       mod.connect(mg);
       mg.connect(o.frequency);
       mod.start(t);
@@ -794,7 +793,7 @@ export class AudioEngine {
       const lfo = ctx.createOscillator();
       const lg = ctx.createGain();
       lfo.frequency.value = spec.lfoRate;
-      lg.gain.value = Math.min(spec.lfoDepth, f0 * 0.8);
+      lg.gain.value = Math.min(spec.lfoDepth, fMin * 0.8);
       lfo.connect(lg);
       lg.connect(o.frequency);
       lfo.start(t);
@@ -843,7 +842,7 @@ export class AudioEngine {
    * per call (a user gesture, never per frame).
    */
   cue(idx: number, total: number): void {
-    if (!this.ctx || !this.sfxGain || !this._sfxOn) return;
+    if (!this.ctx || !this.sfxGain || !this._sfxOn || this._muted) return;
     const n = Math.max(1, total);
     const i = ((Math.floor(idx) % n) + n) % n;
     // Route through the 25-slot cue band (CONTRACTS V7.1): each field has its own engineered
@@ -945,7 +944,7 @@ export class AudioEngine {
     this.stopScheduler();
     this.musicInterval = setInterval(
       () => {
-        if (!this._musicOn || document.hidden) return; // Known Bug 3: no queueing while hidden.
+        if (!this._musicOn || (typeof document !== 'undefined' && document.hidden)) return; // Known Bug 3: no queueing while hidden.
         // Audit #295: muted (manual or sleep doze) ⇒ masterGain is 0, so skip synthesising voices
         // into silence; the phrase counter still advances via the next audible beat.
         if (this._muted) return;

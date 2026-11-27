@@ -62,7 +62,7 @@ const STYLE = `
   border-right: none;
 }
 /* When a column is hidden, its button stays at the very edge and flips its arrow. */
-#ui.col-hidden-left .cqm-edge-btn--left {
+#ui.col-hidden-left ~ .cqm-edge-btn--left {
   left: 0;
 }
 /* Column hiding only applies on the desktop/tablet grid (min-width: 769px). Below that,
@@ -127,13 +127,13 @@ const STYLE = `
     grid-template-columns: 0 1fr 0 !important;
   }
 }
-/* When a column is hidden, its edge button moves to the viewport edge */
-#ui.col-hidden-left .cqm-edge-btn--left,
-#ui.col-hidden-left:not(.col-hidden-right) .cqm-edge-btn--left {
+/* When a column is hidden, its edge button moves to the viewport edge (buttons are body siblings of #ui). */
+#ui.col-hidden-left ~ .cqm-edge-btn--left,
+#ui.col-hidden-left:not(.col-hidden-right) ~ .cqm-edge-btn--left {
   left: 0 !important;
 }
-#ui.col-hidden-right .cqm-edge-btn--right,
-#ui.col-hidden-right:not(.col-hidden-left) .cqm-edge-btn--right {
+#ui.col-hidden-right ~ .cqm-edge-btn--right,
+#ui.col-hidden-right:not(.col-hidden-left) ~ .cqm-edge-btn--right {
   right: 0 !important;
 }
 `;

@@ -158,34 +158,64 @@ const FRAG = /* glsl */ `
   }
 
   // Non-linear domain warp: helical twist + bend + curved ripple — annihilates every straight line.
-  vec3 warp(vec3 p) {
-    float tw = 0.30 * sin(uTime * 0.11) + 0.80 * uChaos;   // WILDER helical shear (was 0.22 / 0.55)
+  vec3 warp(vec3 p, float tw, float bend) {
     p.xz = rot(p.y * tw) * p.xz;
-    p.xy = rot(p.z * 0.22 * sin(uTime * 0.05)) * p.xy;      // deeper vertical bend
+    p.xy = rot(p.z * bend) * p.xy;                           // deeper vertical bend
     p += 0.15 * sin(p.yzx * 3.4 + uTime * 0.5);             // stronger curved ripple
     return p;
   }
 
-  // Mandelbulb distance estimator with breathing exponent, per-iteration spin, and aperiodic orbit traps.
-  float de(vec3 pos, out vec4 trap) {
-    pos = warp(pos);
+  // Mandelbulb distance estimator (distance only — skips orbit-trap length() work during calcNormal).
+  float deDist(vec3 pos, float tw, float bend, float power, mat2 rotYZ, mat2 rotXZStep, mat2 rotXZBase) {
+    pos = warp(pos, tw, bend);
     vec3 z = pos;
     float dr = 1.0;
     float r = 0.0;
-    float power = 5.0 + 3.5 * (0.5 + 0.5 * sin(uTime * 0.07)) + 2.5 * uChaos; // 5 .. 11 (wilder breathing)
-    trap = vec4(1e9);
+    mat2 rotXZ = rotXZBase;
     for (int i = 0; i < ITER; i++) {
-      z.xz = rot(uTime * 0.05 + float(i) * 0.7) * z.xz;
-      z.yz = rot(sin(uTime * 0.03) * 0.5) * z.yz;
+      z.xz = rotXZ * z.xz;
+      z.yz = rotYZ * z.yz;
+      rotXZ = rotXZStep * rotXZ;
       r = length(z);
       if (r > 2.5) break;
+      if (r < 1e-6) { r = 1e-6; break; }
       float theta = acos(clamp(z.z / r, -1.0, 1.0));
       float phi = atan(z.y, z.x);
-      dr = pow(r, power - 1.0) * power * dr + 1.0;
-      float zr = pow(r, power);
+      float rp1 = pow(r, power - 1.0);
+      dr = rp1 * power * dr + 1.0;
+      float zr = rp1 * r;
       theta *= power;
       phi *= power;
-      z = zr * vec3(sin(theta) * cos(phi), sin(theta) * sin(phi), cos(theta)) + pos;
+      float st = sin(theta);
+      z = zr * vec3(st * cos(phi), st * sin(phi), cos(theta)) + pos;
+    }
+    return 0.5 * log(max(r, 1e-6)) * r / max(dr, 1e-6);
+  }
+
+  // Mandelbulb distance estimator with breathing exponent, per-iteration spin, and aperiodic orbit traps.
+  float de(vec3 pos, float tw, float bend, float power, mat2 rotYZ, mat2 rotXZStep, mat2 rotXZBase, out vec4 trap) {
+    pos = warp(pos, tw, bend);
+    vec3 z = pos;
+    float dr = 1.0;
+    float r = 0.0;
+    mat2 rotXZ = rotXZBase;
+    trap = vec4(1e9);
+    for (int i = 0; i < ITER; i++) {
+      z.xz = rotXZ * z.xz;
+      z.yz = rotYZ * z.yz;
+      rotXZ = rotXZStep * rotXZ;
+      r = length(z);
+      if (r > 2.5) break;
+      if (r < 1e-6) { r = 1e-6; break; }
+      float theta = acos(clamp(z.z / r, -1.0, 1.0));
+      float phi = atan(z.y, z.x);
+      float rp1 = pow(r, power - 1.0);
+      dr = rp1 * power * dr + 1.0;
+      float zr = rp1 * r;
+      theta *= power;
+      phi *= power;
+      float st = sin(theta);
+      z = zr * vec3(st * cos(phi), st * sin(phi), cos(theta)) + pos;
       trap.x = min(trap.x, length(z - uSeedA));
       trap.y = min(trap.y, length(z - uSeedB));
       trap.z = min(trap.z, length(z - uSeedC));
@@ -194,13 +224,12 @@ const FRAG = /* glsl */ `
     return 0.5 * log(max(r, 1e-6)) * r / max(dr, 1e-6);
   }
 
-  vec3 calcNormal(vec3 p) {
+  vec3 calcNormal(vec3 p, float tw, float bend, float power, mat2 rotYZ, mat2 rotXZStep, mat2 rotXZBase) {
     vec2 e = vec2(0.0011, 0.0);
-    vec4 t;
     return normalize(vec3(
-      de(p + e.xyy, t) - de(p - e.xyy, t),
-      de(p + e.yxy, t) - de(p - e.yxy, t),
-      de(p + e.yyx, t) - de(p - e.yyx, t)
+      deDist(p + e.xyy, tw, bend, power, rotYZ, rotXZStep, rotXZBase) - deDist(p - e.xyy, tw, bend, power, rotYZ, rotXZStep, rotXZBase),
+      deDist(p + e.yxy, tw, bend, power, rotYZ, rotXZStep, rotXZBase) - deDist(p - e.yxy, tw, bend, power, rotYZ, rotXZStep, rotXZBase),
+      deDist(p + e.yyx, tw, bend, power, rotYZ, rotXZStep, rotXZBase) - deDist(p - e.yyx, tw, bend, power, rotYZ, rotXZStep, rotXZBase)
     ));
   }
 
@@ -223,6 +252,14 @@ const FRAG = /* glsl */ `
     vec2 tb = boxT(ro, rd, lo, hi);
     if (tb.y < max(tb.x, 0.0)) discard;
 
+    // Hoist frame-constant time trig/matrices once per fragment instead of 704x per fragment.
+    float tw = 0.30 * sin(uTime * 0.11) + 0.80 * uChaos;
+    float bend = 0.22 * sin(uTime * 0.05);
+    float power = 5.0 + 3.5 * (0.5 + 0.5 * sin(uTime * 0.07)) + 2.5 * uChaos;
+    mat2 rotYZ = rot(sin(uTime * 0.03) * 0.5);
+    mat2 rotXZBase = rot(uTime * 0.05);
+    mat2 rotXZStep = rot(0.7);
+
     float t = max(tb.x, 0.0);
     vec4 trap = vec4(1e9);
     vec3 qHit = vec3(0.0);
@@ -232,7 +269,7 @@ const FRAG = /* glsl */ `
       vec3 pw = ro + rd * t;
       vec3 q = (pw - uCenter) / uScale;
       vec4 tr;
-      float d = de(q, tr) * uScale;
+      float d = de(q, tw, bend, power, rotYZ, rotXZStep, rotXZBase, tr) * uScale;
       float eps = 0.0016 * t;
       if (d < eps) { trap = tr; qHit = q; hit = true; break; }
       t += d * 0.82;
@@ -245,7 +282,7 @@ const FRAG = /* glsl */ `
     // never a see-through hologram.
     if (!hit) discard;
 
-    vec3 nrm = calcNormal(qHit);
+    vec3 nrm = calcNormal(qHit, tw, bend, power, rotYZ, rotXZStep, rotXZBase);
     float ci = trap.x * 1.6 + trap.z * 2.1 + uTime * 0.06 + length(qHit) * 0.4 + uEntropy * 0.6;
     vec3 col = palette(ci);
     col = mix(col, palette(ci * 1.7 + 0.25 + trap.w * 0.5), 0.5);       // second hue layer

@@ -279,6 +279,7 @@ export class SuperPanel {
   private minimized = false;
   private neuralOn = false;
   private radarRafId = 0;
+  private radarTick = 0;
   private disposed = false;
   // GOAL5: rows for all 5 Archons (name + plan + full affect dimensions) for first-class telemetry
   private archonRows: Array<{
@@ -485,39 +486,47 @@ export class SuperPanel {
       this.radarColors.push('#c478ff');
     }
 
-    // V121 (USER #4): the radar loop — runs only while the panel is OPEN (not minimized / not in
-    // neural mode) and the tab visible; every 2nd rAF frame it eases each displayed 16-vector toward
-    // its REAL ingest target (~0.3 s) and spins a sweep whose rate ∝ that archon's mean activity.
-    // Presentation only: it never fabricates a value, it interpolates between real snapshots.
-    if (typeof requestAnimationFrame === 'function') {
-      let tick = 0;
-      const radarLoop = (): void => {
-        if (this.disposed) return;
-        this.radarRafId = requestAnimationFrame(radarLoop);
-        if (!this.open || this.minimized || this.neuralOn || this.doc.hidden) return;
-        if (++tick % 2 !== 0) return;
-        const now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
-        for (let k = 0; k < this.archonRows.length; k++) {
-          const tgt = this.radarTargets[k];
-          const shown = this.radarShown[k];
-          const row = this.archonRows[k];
-          if (!tgt || !shown || !row) continue;
-          let mean = 0;
-          for (let i = 0; i < tgt.length; i++) {
-            const t = tgt[i] ?? 0;
-            shown[i] = (shown[i] ?? 0) + (t - (shown[i] ?? 0)) * 0.14;
-            mean += shown[i] ?? 0;
-          }
-          mean /= Math.max(1, tgt.length);
-          this.drawArchonRadar(
-            row.radar,
-            shown,
-            this.radarColors[k] ?? '#c478ff',
-            now * (0.5 + mean * 1.8) + k * 1.3,
-          );
-        }
-      };
-      this.radarRafId = requestAnimationFrame(radarLoop);
+    // V121 (USER #4): the radar loop is started lazily by syncRadarLoop() ONLY when the panel is
+    // OPEN (not minimized and not in neural mode), preventing idle 60 Hz rAF wakeups while closed.
+  }
+
+  private readonly radarLoop = (): void => {
+    this.radarRafId = 0;
+    if (this.disposed || !this.open || this.minimized || this.neuralOn) return;
+    this.radarRafId = requestAnimationFrame(this.radarLoop);
+    if (this.doc.hidden) return;
+    if (++this.radarTick % 2 !== 0) return;
+    const now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
+    for (let k = 0; k < this.archonRows.length; k++) {
+      const tgt = this.radarTargets[k];
+      const shown = this.radarShown[k];
+      const row = this.archonRows[k];
+      if (!tgt || !shown || !row) continue;
+      let mean = 0;
+      for (let i = 0; i < tgt.length; i++) {
+        const t = tgt[i] ?? 0;
+        shown[i] = (shown[i] ?? 0) + (t - (shown[i] ?? 0)) * 0.14;
+        mean += shown[i] ?? 0;
+      }
+      mean /= Math.max(1, tgt.length);
+      this.drawArchonRadar(
+        row.radar,
+        shown,
+        this.radarColors[k] ?? '#c478ff',
+        now * (0.5 + mean * 1.8) + k * 1.3,
+      );
+    }
+  };
+
+  private syncRadarLoop(): void {
+    const active = !this.disposed && this.open && !this.minimized && !this.neuralOn;
+    if (active) {
+      if (this.radarRafId === 0 && typeof requestAnimationFrame === 'function') {
+        this.radarRafId = requestAnimationFrame(this.radarLoop);
+      }
+    } else if (this.radarRafId !== 0) {
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this.radarRafId);
+      this.radarRafId = 0;
     }
   }
 
@@ -533,6 +542,7 @@ export class SuperPanel {
     else if (this.lastArgs) {
       this.update(...this.lastArgs);
     }
+    this.syncRadarLoop();
   }
 
   /** Collapse the Super Creature panel to a compact header bar or restore it. */
@@ -544,6 +554,7 @@ export class SuperPanel {
       minBtn.textContent = this.minimized ? 'RESTORE' : 'MINIMIZE';
       minBtn.setAttribute('aria-pressed', String(this.minimized));
     }
+    this.syncRadarLoop();
   }
 
   /** V75: flip the box between the telemetry readout and the in-box neural observatory. */
@@ -559,6 +570,7 @@ export class SuperPanel {
       neuBtn.setAttribute('aria-pressed', String(v));
     }
     this.neural.setActive(v);
+    this.syncRadarLoop();
   }
 
   /**

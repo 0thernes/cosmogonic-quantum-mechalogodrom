@@ -1,0 +1,425 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{ragged2e}
+\usepackage{xurl}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{hyperref}
+
+\emergencystretch=3em
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+% \code is strictly for single-token identifiers/paths (no spaces); \cmd preserves spaces.
+\newcommand{\code}[1]{{\ttfamily\small\nolinkurl{#1}}}
+\newcommand{\cmd}[1]{{\ttfamily\small #1}}
+
+\definecolor{cqmNavy}{HTML}{1B3A5C}
+\definecolor{cqmTeal}{HTML}{0E7C7B}
+\definecolor{cqmAmber}{HTML}{D97706}
+\definecolor{cqmSlate}{HTML}{64748B}
+\definecolor{cqmCoral}{HTML}{C2410C}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=cqmNavy,
+  citecolor=cqmNavy,
+  urlcolor=cqmNavy,
+  pdftitle={Zero-Allocation Catalytic Register Workspaces, Zig 0.17.0 WebAssembly Kernels, and Multi-Kernel Lean 4.35.0 Invariants for Deterministic Multi-Agent Artificial-Life Simulation},
+  pdfauthor={Alexander Stephen Donahue}
+}
+
+\title[Catalytic Workspaces, Zig WASM, and Lean 4.35 Invariants for CQM]{%
+  Zero-Allocation Catalytic Register Workspaces, Zig 0.17.0 WebAssembly Kernels, and Multi-Kernel Lean 4.35.0 Invariants for Deterministic Multi-Agent Artificial-Life Simulation}
+
+\author{Alexander Stephen Donahue}
+\address{Independent Researcher, Spokane, Washington, USA}
+\email{0\_0@0thernes.art}
+\urladdr{https://orcid.org/0009-0006-8168-9648}
+
+\date{November 27, 2026 (CQM v0.23.0)}
+\subjclass[2020]{68Q15, 68V20, 68U20, 68W10}
+\keywords{catalytic computing, register programs, WebAssembly SIMD128, Zig, Lean 4 multi-kernel verification, deterministic artificial-life simulation, SharedArrayBuffer}
+
+\begin{document}
+
+\begin{abstract}\sloppy
+Interactive browser-based artificial-life simulations operating at $2{,}000$ to $50{,}000$ concurrent agents face three coupled systems bottlenecks: (1) JavaScript \code{Map} hashing, megamorphic \code{userData} property walks, and per-frame heap allocations across $O(N \cdot K)$ spatial neighborhood passes; (2) redundant WebGL PBR shader program compilations and idle full-screen post-processing passes on laptops; and (3) clean scratch-memory discipline and machine-checked verification of discrete algebraic and parallel-partition invariants. This technical report documents the architecture, strict epistemic boundaries, machine-checked discrete invariants, and paired before-vs-after empirical benchmarks of \emph{Cosmogonic Quantum Mechalogodrom} (CQM v0.23.0; repository \url{https://github.com/0thernes/cosmogonic-quantum-mechalogodrom}).
+
+First, we explicitly separate \emph{catalytic space complexity}~\cite{BCKLS2014,mertz2023reusing,CookMertz2024,AFM2025,Vinciguerra2026,Donahue2026Catalytic} from wall-clock frame acceleration: passive catalytic register programs borrow dirty memory $(\tau_1,\dots,\tau_m)$ and restore it bit-for-bit with zero clean auxiliary registers, trading \emph{more} reversible polynomial evaluations for space conservation; they do not directly accelerate floating-point FPS. Second, we achieve large, zero-degradation laptop speedups without altering visual fidelity, neural topology, or 0-ULP seeded determinism (\cmd{wild = false}) by combining a flat direct-addressed $128 \times 128$ spatial hash, zero-allocation faction/brain/behavior scalar hot paths, WebGL program-cache consolidation, idle passthrough composer bypass, and 26 freestanding Zig~0.17.0 WebAssembly (\code{wasm32-freestanding}, \cmd{-O ReleaseFast}, \code{-fstrip}, \code{simd128}, \code{bulk_memory}, $67{,}623$~bytes, 14/14 native Zig tests) kernels. On an Intel Core Ultra~9 275HX (Windows~11 x64, Bun~1.3.14), paired before-vs-after headless benchmarks accelerate the five core simulation loops by $3.60\times$ at $5{,}000$ entities ($107.60 \to 29.92$~ms) and $6.03\times$ at $10{,}000$ entities ($289.26 \to 47.98$~ms; \code{Connectome.update} $17.95\times$ faster from $170.16 \to 9.48$~ms), while 8-core \code{SharedArrayBuffer} \code{EntityManager.update} drops from $33.7 \to 7.8$~ms at $5{,}000$ organisms and $61.3 \to 14.6$~ms at $10{,}000$ organisms ($4.20\times$). Third, an in-repo zero-Mathlib Lean~4.35.0 formalization (\code{lean/}, 10 files, 989 lines) machine-checks 11 discrete invariant bundles (\code{C1}--\code{C11}) plus 7 concrete non-vacuity witnesses with zero \code{sorry} and standard axioms only ($\subseteq \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$), verified across five distinct Lean kernel implementations in six completed local runs (\code{lean}, \code{leanchecker}, \code{con-leche}, \code{con-ron}, and \code{nanoda_bin}). Formal proofs cover discrete algebraic, stencil, conservation, and partition models only---never WebGL, IEEE-754 JIT rounding, or consciousness---and all negative results, including single-step Gray--Scott WASM copy overhead and the falsified V4/Phase-B neural benchmarks, are retained verbatim.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction, Numbered Claims, and Epistemic Boundaries}
+
+Artificial-life and synthetic-cognition codebases frequently conflate computational metaphors, classical simulations, and formal proofs. To enforce falsifiability and eliminate overclaiming, CQM governs every statement under \code{CLAIMS.md}, \code{LIMITATIONS.md}, \code{ERRATA.md}, \code{DEVIATIONS.md}, \code{REPLICATION.md}, and ADR~0018. Every artifact in this report is assigned to one of four strict epistemic tiers (Table~\ref{tab:epistemic-tiers}) with an explicit falsifier and explicit non-claim.
+
+\subsection{Numbered Claims Ledger}
+
+\begin{enumerate}[label=\textbf{M\arabic*.},leftmargin=2.4em,itemsep=3pt]
+  \item \textbf{[Machine-Checked / Zero-Mathlib Lean 4.35.0]} The in-repo formalization (\code{lean/Challenge.lean}, \code{lean/Solution.lean}, \code{lean/VerifyAxioms.lean}, \code{lean/Cqm/*.lean}; 10 files, 989 lines) machine-checks 11 discrete invariant bundles (\code{C1}--\code{C11}) plus 7 concrete non-vacuity witnesses (\code{Cqm.NonVacuity.nonvac_all_cqm_hypotheses}). All 13 audited declarations contain zero \code{sorry}, depend strictly on $\subseteq \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$, and pass 5 distinct Lean~4.35.0 kernel implementations across 6 completed local runs (\code{lean/results/six_kernel_audit.txt}). Companion repository \code{0thernes/catalytic-register-frontiers}~\cite{Donahue2026Catalytic} (Zenodo Concept DOI \code{10.5281/zenodo.24517198}) additionally formalizes general passive catalytic powering theorems~T1, T3a--T3g, and T4.
+  \item \textbf{[Negative-Result / Architectural Separation]} Passive catalytic shear loops minimize \emph{clean workspace registers} at the cost of \emph{extra} reversible arithmetic operations; they do \emph{not} directly reduce floating-point frame latency. Real-time laptop speedups come instead from flat Structure-of-Arrays (SoA) data layouts, zero-allocation buffer discipline, scalar-inlined behavior math, Zig~0.17.0 WebAssembly \code{simd128} offload, multi-core \code{SharedArrayBuffer} workers, and WebGL shader-cache consolidation.
+  \item \textbf{[Empirical-Benchmark / Host-Local]} On the recorded host (Windows~11 x64, Intel Core Ultra~9 275HX, 24 logical processors, Bun~1.3.14, Zig~0.17.0), paired before-vs-after benchmarks show $3.60\times$ ($5{,}000$ entities) to $6.03\times$ ($10{,}000$ entities) speedup across the five core CPU loops and $4.20\times$ speedup on 8-core \code{SharedArrayBuffer} \code{EntityManager.update} ($61.3 \to 14.6$~ms at $10{,}000$ organisms) with 0-ULP seeded determinism (\cmd{wild = false}). Conversely, single-step $256\times 256$ Gray--Scott PDE execution remains slightly faster in JavaScript ($0.40$~ms) than Zig WASM ($0.47$~ms) once the $768$~KiB boundary copy is included.
+  \item \textbf{[Software-Tested / GPU Thermal \& Concurrency Hygiene]} Consolidating WebGL \code{customProgramCacheKey} identifiers (\code{godjewel_v1}, \code{monolithSkinV109} via uniform \code{uMonoHue}, \code{cqmLivingGroundV1}, \code{alienVegetationV1}) eliminates per-instance duplicate PBR shader compilation on cold start; gating the post-processing composer on \code{PostFx.needsComposer} skips two idle full-screen FBO passes per frame; early-out shader guards (\code{nhi-body.ts}, \code{postfx.ts}, \code{alien-flora.ts}), \code{setBrutalism()} memoization, and \code{Atomics.add}-before-\code{Atomics.store} ordering in \code{social-field.ts} eliminate idle GPU work, GLSL div-by-zero/negative-\code{pow} hazards, and stale worker completion races.
+  \item \textbf{[Software-Tested / Numerical Boundary \& Native C++20 Safety]} Non-finite inputs (\code{NaN}, $\pm\infty$) are sealed at the boundaries of \code{scalar.ts}, \code{SpatialHash}, \code{SuperMind.think()}, \code{vqeEnergyProxy()}, \code{GlyphBrain}, \code{MechalogodromBrain}, and \code{stepOct2026WaveSubstrates()}; \code{decideFactionInto()} and scalar-inlined \code{src/sim/behaviors.ts} preserve 0-ULP seeded parity; and the C++20 native oracle \code{cqm_apex_golden} and dedicated fuzzer \code{native/fuzz/apex_fuzz.cpp} compile cleanly under \cmd{-std=c++20 -O3 -Wall -Wextra -Werror -ffp-contract=off -fno-fast-math}, matching all 4 live TypeScript oracle seeds and passing 259 adversarial boundary/\code{NaN}/$\pm\infty$ inputs.
+  \item \textbf{[Not-Claimed / Retained Falsifications]} CQM makes no claim of biological life, phenomenal consciousness, sentience, general intelligence, physical quantum-hardware speedup, hardware entropy, cryptographic security, formal verification of WebGL/JS IEEE-754/Zig LLVM/C++ codegen, or external peer review. All pre-registered V4 failures (\code{Ordinary}, \code{Predictor}, \code{Petri}) and Phase-B falsifications (\code{Predictor-V3}, post-conflict $-0.013306$ service decline) are retained unmodified.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Four-tier epistemic classification of artifacts in CQM v0.23.0.}
+\label{tab:epistemic-tiers}
+\begin{tabularx}{\textwidth}{@{}L{2.5cm}YYY@{}}
+\toprule
+\textbf{Tier} & \textbf{Scope in Repository} & \textbf{Verification Artifact} & \textbf{Explicit Non-Claim} \\
+\midrule
+\textbf{Tier 1:} Machine-Checked Discrete Proofs & In-repo Lean~4.35.0 proofs of \code{C1}--\code{C11} + 7 non-vacuity witnesses (\code{lean/}, zero Mathlib, zero \code{sorry}); companion T1--T4 proofs in \code{catalytic-register-frontiers}~\cite{Donahue2026Catalytic}. & \code{lean/Solution.lean}, \code{lean/VerifyAxioms.lean}, \code{lean/results/six_kernel_audit.txt} (5 distinct kernels, 6 runs). & Formal proofs verify discrete mathematical models only; they do \emph{not} verify TypeScript JIT, IEEE-754 rounding, Zig LLVM, C++, or WebGL. \\
+\addlinespace
+\textbf{Tier 2:} Exact Algebraic Code & Base-$p$ dichotomy (T1), $\mathrm{GF}(2^8)$ Frobenius tower (T2), \code{prog4_x5}--\code{prog9_x15} (T3a--T3g), $F_7$ stream (T3i), multilinear product (T4), $\mathbb{Z}[\zeta_8]$. & \code{src/math/catalytic-register.ts}, \code{zig/src/root.zig} (14/14 \cmd{zig test}), \code{tests/catalytic-register.test.ts}. & Catalytic algebra conserves \emph{clean registers}; it does not reduce asymptotic arithmetic operation counts. \\
+\addlinespace
+\textbf{Tier 3:} Systems, Native C++20 \& Benchmarks & Flat $128\times 128$ \code{SpatialHash}, 26 Zig~0.17.0 WASM kernels ($67{,}623$~B), ADR~0019 \code{SharedArrayBuffer} workers, shader-cache consolidation, \code{cqm_apex_golden}/\code{fuzz}. & \code{docs/BENCHMARKS-2026-06-26.md}, \code{tests/determinism.test.ts}, \code{scripts/verify-native-apex.ts}. & Host-local timings are not cross-hardware guarantees; classical statevectors confer no physical QPU advantage. \\
+\addlinespace
+\textbf{Tier 4:} Proxies \& Catalog Survey & 40-page A-Life catalog (150 external systems + CQM profile); Butlin~\cite{butlin2023consciousness} 14-indicator proxies (8/14 met, 6/14 partial). & \code{docs/alife/cqm-alife-audit.pdf}, \code{docs/alife/cqm-capability-profile.json}. & Single-rater literature review; no biological life, consciousness, sentience, or AGI is claimed. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Catalytic Register Programs vs.\ Real-Time Frame Acceleration}
+
+\subsection{Passive Catalytic Register Programs Implemented in CQM}
+
+In the catalytic register model over a commutative ring $R$~\cite{BCKLS2014,mertz2023reusing,CookMertz2024,AFM2025,Vinciguerra2026,Donahue2026Catalytic}, a program receives input $x \in R$, an accumulator $R_0 = \tau_0$, and $s - 1$ borrowed registers $(R_1, \dots, R_{s-1}) = (\tau_1, \dots, \tau_{s-1})$ initialized with arbitrary incompressible ``dirty'' state $\tau_i \in R$. The program is \emph{catalytic} if upon completion:
+\begin{equation}
+  R_0 = \tau_0 + f(x), \qquad R_i = \tau_i \quad \forall i \in \{1, \dots, s - 1\}.
+\end{equation}
+
+CQM implements five families of catalytic algorithms in \code{src/math/catalytic-register.ts} and freestanding Zig~0.17.0 WASM (\code{zig/src/root.zig}):
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Base-$p$ Digit-Sum Dichotomy (Theorem~T1):} Over $\mathbb{F}_p$, $f(x) = \sum_d \alpha_d x^d \in \mathsf{RP}_{\mathbb{F}_p}^{\mathrm{pass}}(2, t)$ iff every active degree $d \ge 2$ satisfies $s_p(d) \le \min(p - 1, t - 1)$, where $s_p(d)$ is the base-$p$ digit sum. In particular, $x^3$ is impossible over $\mathbb{F}_2$ for all $t \ge 0$ ($s_2(3) = 2 > 1$).
+  \item \textbf{Characteristic-2 Bilinear Frobenius Tower (Theorem~T2 \& \code{cqm_catalytic_xor_arena_step}):} In $\mathrm{GF}(2^8) = \mathbb{F}_2[z]/(z^8+z^4+z^3+z+1)$, squaring is $\mathbb{F}_2$-linear: $(u \oplus x)^2 = u^2 \oplus x^2$. Pre- and post-shearing $v \leftarrow v \oplus u^2$ around $u \leftarrow u \oplus x$ isolates $x^2$ while canceling the dirty state in 2 accesses (machine-checked in \code{C4}--\code{C5}).
+  \item \textbf{3-Register Passive Pascal-Row Shear Loops (Theorems~T3a--T3g \& \code{cqm_catalytic_pass3_shear}):} For $t \in \{4,5,6,7,8,9\}$, 3-register loops evaluate $x^{2t-3} \pmod p$ for every modulus $p$ coprime to $D_t$, reaching the integer-optimal exponent $\log_{13} 8 \approx 0.810714$ at $t=8$ ($x^{13}$) and compact denominator $D_5 = 576 = 2^6 \cdot 3^2$ at $t=5$ ($x^7$, machine-checked over $\mathbb{Z}$ in \code{C6}). In \code{zig/src/root.zig}, 51-digit $t=9$ coefficients use exact two-limb base-$10^{27}$ \code{i128} reduction.
+  \item \textbf{4-Register Streaming Frequency Moments (Theorem~T3i \& \code{cqm_catalytic_prog5_x7_stream}):} Evaluates $F_7(\mathbf{f}) = \sum_{i=1}^n f_i^7 \pmod p$ in 4 registers with zero heap workspace and bit-exact restoration $(R_1, R_2, R_3) = (\tau_1, \tau_2, \tau_3)$.
+  \item \textbf{Reversible In-Place XOR Folding (\code{cqm_catalytic_xor_arena_fold}):} Borrows a live \code{Uint32Array} $\boldsymbol{\tau}$ via $\tau_i \leftarrow \tau_i \oplus w_i$, computes a 64-bit FNV-1a digest over the folded buffer, and uncomputes $\tau_i \leftarrow \tau_i \oplus w_i$ with verified $\mathrm{FNV1a}(\boldsymbol{\tau}_{\mathrm{pre}}) = \mathrm{FNV1a}(\boldsymbol{\tau}_{\mathrm{post}})$ (machine-checked in \code{C1}--\code{C2}).
+\end{enumerate}
+
+\subsection{Why Catalytic Algebra Alone Does Not Accelerate Laptop FPS}
+
+A $t$-access catalytic shear loop executes $t$ high-degree polynomial steps to cancel unknown cross-terms $\tau_1^a \tau_2^b$, requiring strictly \emph{more} arithmetic operations than an ordinary clean scratch register. Claiming that catalytic register shears directly speed up floating-point physics would be scientifically false. Instead, CQM separates two genuine engineering benefits:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Exact zero-clean-workspace telemetry \& GC discipline:} Reusing pre-allocated typed arrays and reversible borrow-and-restore patterns eliminates per-frame JavaScript heap allocations across hot passes (\code{decideFactionInto}, \code{GlyphBrain} views, \code{SpatialHash} pooling).
+  \item \textbf{Real-time CPU/GPU latency reduction:} Eliminating \code{Map} boxing, megamorphic \code{THREE.Mesh}/\code{userData} dereferences, $3\times$ redundant Euler-to-quaternion triggers, Three.js \code{Vector3} method chains in \code{behaviors.ts}, duplicate WebGL PBR shader compiles, and idle full-screen FBO passes delivers the measured $3.60\times$--$17.95\times$ speedups.
+\end{itemize}
+
+\section{Zero-Degradation CPU, Zig WASM, WebGL, and C++20 Architecture}
+
+\subsection{Flat Direct-Addressed Spatial Hash and Allocation-Free Hot Loops}
+
+In baseline profiling at $10{,}000$ entities, the \cmd{Map<number, T[]>}-backed \code{SpatialHash} spent $2.91$~ms rebuilding cells and $50.96$~ms inside \code{applyBehavior} (\code{nash}, \code{flock}, \code{setunion}, \code{market}). Replacing the primary \code{Map} with a flat $128 \times 128 = 16{,}384$-slot direct-addressed table over $k_x, k_z \in [-64, 63]$:
+\begin{equation}
+  \mathrm{idx}(k_x, k_z) = ((k_x + 64) \ll 7) \;\mid\; (k_z + 64), \qquad k_x, k_z \in [-64, 63],
+\end{equation}
+with an \code{Int32Array} (\code{usedFlatIdx}) tracking only occupied cells for $O(C_{\mathrm{occ}})$ recycling and an overflow \code{Map} outside $[-64, 63]$, reduces \code{SpatialHash} rebuild to $0.99$~ms and \code{applyBehavior} from $50.96 \to 7.21$~ms ($7.07\times$) while preserving exact $dx \to dz \to \text{item}$ traversal order.
+
+Simultaneously, we eliminated per-frame hot-loop overhead without altering a single IEEE-754 rounding order: (1) replacing three axis-wise \cmd{e.rotation.x/y/z += ...} writes with one \code{e.rotation.set(...)}; (2) introducing \code{decideFactionInto()} in \code{src/sim/factions.ts} to eliminate per-entity decision, \code{WatchSignal}, 8-element utility score, and 6-element MLP array allocations across all 8 factions; (3) inlining Three.js \code{V1.copy().sub().normalize().multiplyScalar()} chains inside \code{flee}, \code{expand}, \code{nash}, \code{market}, \code{typemorph}, \code{setunion}, \code{graphseek}, and \code{lorenz} (\code{src/sim/behaviors.ts}) using the exact IEEE-754 evaluation order \cmd{(dx * (1 / (Math.sqrt(...) || 1))) * gain} (verified 0-ULP bit-identical over 300-frame seeded replays); (4) pre-allocating \code{GlyphBrain} subarray views, unrolling \code{EntityBrainField.forwardFp32()}, replacing \code{InstancedEntityRenderer}'s \code{Map.get(geometry.id)} with a flat \code{Int32Array} table, and adding \code{SuperMind.archonSummary()}; and (5) fixing \code{Atomics.add} before \code{Atomics.store} in \code{runSocialSharedJob()} (\code{src/sim/social-field.ts}) so a reclaimed worker range can never increment a newer ticket's completion counter.
+
+\subsection{26-Kernel Zig 0.17.0 WebAssembly Layer (67,623 Bytes)}
+
+Compiling \code{zig/src/root.zig} with Zig~0.17.0 (\cmd{-target wasm32-freestanding}, \cmd{-O ReleaseFast -fstrip}, \code{-mcpu=mvp+simd128+bulk_memory+nontrapping_fptoint+sign_ext}) produces a self-contained $67{,}623$-byte binary (SHA-256 \code{42dcaa1779932521...}) embedded in \code{src/math/zig-wasm-binary.ts} exporting 26 kernels and passing 14/14 native \cmd{zig test} suites (including large-\code{i64} $\mathbb{Z}[\zeta_8]$ overflow verification):
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{\code{cqm_connectome_step} (Kernel 26):} Packs live entity SoA vectors and sparse CSR cell offsets/lengths over occupied flat cells, eliminating $>10^6$ megamorphic JS property walks per frame at $10{,}000$ entities ($170.16 \to 9.48$~ms, $17.95\times$) with 0-ULP bit-identical link topology, \code{f32}-rounded \code{actDelta} propagation, and 11-float GPU instance attributes.
+  \item \textbf{\code{cqm_social_scan_range} (Kernel 24):} 0-ULP bit-identical Zig WASM port of \code{scanSocialRange} running both on the main thread and inside every ADR~0019 \code{SharedArrayBuffer} / structured-clone Web Worker core ($24.49 \to 9.81$~ms single-core at $10{,}000$ entities, $2.50\times$).
+  \item \textbf{\code{cqm_gray_scott_9pt_react_rgba_f32} (Kernel 25):} Exact 9-point Karl Sims Laplacian ($0.2$ orthogonal, $0.05$ diagonal, $-1.0$ center)~\cite{pearson1993complex} with chaos-scaled reaction rate $r$ and single-pass \code{RGBA8} rasterization.
+  \item \textbf{Tsotchke Flagship, Wave-2 \& Catalytic Kernels (Kernels 1--23):} Moonlab Ising annealing and Fukui--Hatsugai--Suzuki~\cite{fukui2005chern} QWZ Chern numbers, QGTL 2D Fubini--Study tensor, QRNG Bell--Toeplitz chaos, Eshkol 4th-order Taylor jets, DBSP delta streams~\cite{budiu2023dbsp}, $\mathbb{Z}[\zeta_8]$ cyclotomic multiplication, libirrep BdG-skyrmion $2|Q|$ Majorana zero modes, SbNN MinSR natural gradient~\cite{chen2024minsr}, and catalytic kernels \code{cqm_catalytic_pass3_shear}, \code{cqm_catalytic_xor_arena_step}, \code{cqm_catalytic_prog5_x7_stream}, and \code{cqm_catalytic_xor_arena_fold}.
+\end{itemize}
+
+\subsection{WebGL Shader Cache Consolidation and Native C++20 Verification}
+
+Profiling cold browser startup revealed that \code{patchGodJewel()} (\code{src/sim/super-body.ts}) keyed Three.js shader caching by \cmd{'godjewel\_' + variant + '\_' + seed} even though neither \code{variant} (passed as \cmd{uniform float uVariant}) nor \code{seed} appeared in the GLSL source---forcing WebGL to compile dozens of identical 9-octave fBm PBR programs at boot. Likewise, monolith materials (\code{src/sim/environment.ts}) interpolated \code{hue.toFixed(5)} directly into GLSL without a \code{customProgramCacheKey}, and both \code{groundMaterial} and \code{alienVegetation} omitted cache keys. Consolidating these to stable keys (\code{godjewel_v1}, \code{monolithSkinV109} with \cmd{uniform float uMonoHue}, \code{cqmLivingGroundV1}, \code{alienVegetationV1}), adding \code{uSocial}/\code{uAsc} shader early-outs (\code{nhi-body.ts}), safe GLSL \cmd{max(..., 0.0)} / denominator clamps (\code{postfx.ts}, \code{alien-flora.ts}), \code{setBrutalism()} memoization, and \code{PostFx.needsComposer} idle passthrough bypass eliminates redundant shader compiles and two idle full-screen FBO passes per frame.
+
+On the native C++20 side (\code{native/CMakeLists.txt}), Cycle~3 removed a duplicate option pair and fixed a linker defect where \code{CQM_ENABLE_LIBFUZZER} attached \code{-fsanitize=fuzzer} to \code{cqm_apex_golden} (which defines \code{main()}). A dedicated \code{native/fuzz/apex_fuzz.cpp} (\code{LLVMFuzzerTestOneInput} + standalone 259-input smoke driver) now targets \code{cqm_apex_fuzz}, and both \code{cqm_apex_golden} (matching all 4 live TypeScript oracle seeds via \code{scripts/verify-native-apex.ts}) and \code{cqm_apex_fuzz} compile with zero warnings under \cmd{zig c++ -std=c++20 -O3 -Wall -Wextra -Werror -ffp-contract=off -fno-fast-math}.
+
+\section{Machine-Checked Zero-Mathlib Lean 4.35.0 Formalization}
+
+Following Challenge/Solution separation (\code{lean/Challenge.lean}, \code{lean/Solution.lean}, \code{lean/VerifyAxioms.lean}, \code{lean/Cqm/*.lean}; 10 files, 989 lines), CQM machine-checks 11 discrete invariant bundles (\code{C1}--\code{C11}) and 7 concrete non-vacuity witnesses under \code{leanprover/lean4:v4.35.0}~\cite{moura2021lean4} with zero Mathlib and zero external Lake dependencies, under strict compiler flags (\cmd{autoImplicit = false}, \cmd{relaxedAutoImplicit = false}, \cmd{linter.unusedVariables = true}, \cmd{linter.deprecated = true}).
+
+\begin{theorem}[Bundled CQM Discrete Invariants; \code{Cqm.Solution.prove_all_cqm_invariants}]
+All eleven propositions \code{C1}--\code{C11} stated in \code{lean/Challenge.lean} hold simultaneously with zero \code{sorry} and depend strictly on a subset of $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$. Furthermore, all hypothesis bundles are jointly inhabited with concrete non-trivial separation witnesses (\code{Cqm.NonVacuity.nonvac_all_cqm_hypotheses}).
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Statement-fidelity mapping between formal Lean~4.35.0 theorems (\code{C1}--\code{C11}), source implementations, and epistemic boundaries.}
+\label{tab:statement-fidelity}
+\begin{tabularx}{\textwidth}{@{}L{0.65cm}L{3.55cm}L{3.55cm}Y@{}}
+\toprule
+\textbf{ID} & \textbf{Lean Theorem (\code{Solution.lean})} & \textbf{Discrete Statement} & \textbf{Code Counterpart \& Boundary} \\
+\midrule
+\code{C1} & \code{c1_bitvec_xor_cancel} & $(\tau \oplus w) \oplus w = \tau$ over \cmd{BitVec n}. & \code{zig/src/root.zig:2198} (\code{cqm_catalytic_xor_arena_fold}); exact bitvector model. \\
+\code{C2} & \code{c2_catalytic_xor_list_restore} & Equal-length XOR list fold is an involution. & \code{CatalyticXorArena.foldWithDigest}; models fixed-length word buffers. \\
+\code{C3} & \code{c3_catalytic_mod_shear_restore} & $((\tau + s) - s) \bmod m = \tau \bmod m$ over $\mathbb{Z}$. & Modular shear uncomputation in \code{src/math/catalytic-register.ts}. \\
+\code{C4} & \code{c4_gf256_frobenius_linear} & $\mathrm{sq}_{\mathrm{GF}(2^8)}(u \oplus x) = \mathrm{sq}(u) \oplus \mathrm{sq}(x)$. & Exact bit-level match to \code{gf256FrobeniusSq} (\code{zig/src/root.zig:1651}). \\
+\code{C5} & \code{c5_gf256_shear_extract_and_restore} & $\mathrm{GF}(2^8)$ byte-pair shear isolates $x^2$ and restores $(u,v)$. & \code{cqm_catalytic_xor_arena_step}; independent of dirty $(u,v)$. \\
+\code{C6} & \code{c6_prog5_x7_exact_and_clean} & 5-access \code{prog5_x7} yields $(o + 576 x^7, u, v)$ over $\mathbb{Z}$. & \code{cqm_catalytic_prog5_x7_stream} \& \code{prog5_x7}; exact integer identity. \\
+\code{C7} & \code{c7_cyc8_ring_and_root} & $\mathbb{Z}[\zeta_8]$ unit, commutativity, associativity, distributivity, $\zeta_8^4 = -1$. & \code{cqm_eshkol_cyclotomic8_mul} (\code{zig/src/root.zig:1007}); exact over $\mathbb{Z}$ (no \code{i64} wrap). \\
+\code{C8} & \code{c8_cyc8_norm_multiplicative} & $\overline{ab} = \bar{a}\bar{b}$, $N(ab) = N(a)N(b)$, $N(1+\zeta_8+\zeta_8^3)=N(\zeta_8)=1$. & Exact algebraic norm of $\mathbb{Z}[\zeta_8]$ used in Clifford+$T$ synthesis. \\
+\code{C9} & \code{c9_gray_scott_invariants} & $20\times$ Karl Sims 9-pt stencil zero-sum, bounds $[-20S,20S]$, fixed point $(1,0)$. & \code{cqm_gray_scott_9pt_react_rgba_f32}; exact scaled-integer stencil (not \code{f32} ULP). \\
+\code{C10} & \code{c10_social_field_partition_determinism} & ADR~0019 worker ranges disjoint, unique cover of $[0,n)$, schedule-order invariant. & \code{src/sim/social-field.ts} \& \code{src/core/social-scan-pool.ts}; pure partition model. \\
+\code{C11} & \code{c11_ecology_and_clamp_invariants} & \code{clampInt} bounds/idempotence, zero-sum trade, strict lineage DAG acyclicity. & \code{scalar.ts}, \code{behaviors.ts} market trades, lineage parent-child timestamps. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Five-kernel / six-run Lean~4.35.0 verification ledger (\code{lean/results/six_kernel_audit.txt}) and verbatim axiom classes (\code{lean/results/lean_axioms.txt}).}
+\label{tab:six-kernels}
+\begin{tabularx}{\textwidth}{@{}L{0.45cm}L{3.6cm}L{3.1cm}Yr@{}}
+\toprule
+\textbf{\#} & \textbf{Kernel / Tool} & \textbf{Implementation} & \textbf{Verified Scope / Axiom Policy} & \textbf{Status} \\
+\midrule
+1 & \cmd{lean v4.35.0} (\cmd{lake build}) & Official C++ / Lean compiler & 13/13 jobs, 0 warnings, 0 \code{sorry}; \code{VerifyAxioms.lean} checks 13/13 decls $\subseteq \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$. & \textbf{PASS} \\
+2 & \cmd{leanchecker --fresh} & C++ external \code{.olean} replayer & Fresh imported replay of \code{Solution} (same family as \#3). & \textbf{PASS} \\
+3 & \code{leanchecker-paranoid} & C++ paranoid replayer & Paranoid environment replay of \code{Solution}. & \textbf{PASS} \\
+4 & \cmd{con-leche --verified} & Verified Lean-in-Lean kernel & Accepted $2{,}907$ exported declarations (\code{leanexport}, $12.74$~MB). & \textbf{PASS} \\
+5 & \cmd{con-ron --verified} & Verified Aeneas Rust kernel & Accepted $2{,}907$ exported declarations (\code{--verified}). & \textbf{PASS} \\
+6 & \cmd{nanoda\_bin 0.4.19} & Independent Rust kernel & Checked $3{,}232$ declarations; \cmd{unpermitted\_axiom\_hard\_error=true} on \cmd{[propext, Classical.choice, Quot.sound]}; 0 typechecker errors. & \textbf{PASS} \\
+\midrule
+\multicolumn{5}{@{}>{\raggedright\arraybackslash}p{\textwidth}@{}}{\emph{Axiom breakdown (\code{lean/results/lean_axioms.txt}):} \code{c1}--\code{c5} and \code{nonvac_all_cqm_hypotheses} depend only on \cmd{[propext, Quot.sound]}; \code{c6}--\code{c11} and \code{prove_all_cqm_invariants} depend on \cmd{[propext, Classical.choice, Quot.sound]}. Zero \code{sorryAx}, \code{Lean.ofReduceBool}, or \code{Lean.trustCompiler}. Excluded on Windows: \code{lean4lean.exe} (upstream \code{.olean} header mismatch) and \cmd{lake check --paranoid} (POSIX \code{bwrap}).} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Concrete non-vacuity witnesses verified in \code{lean/Cqm/NonVacuity.lean} (\code{nonvac_all_cqm_hypotheses}).}
+\label{tab:nonvacuity}
+\begin{tabularx}{\textwidth}{@{}L{4.0cm}Y@{}}
+\toprule
+\textbf{Witness Declaration} & \textbf{Concrete Non-Trivial Inhabitation Check} \\
+\midrule
+\code{nonvac_catalytic_xor_witness} & 4-word \cmd{BitVec 32} buffer \cmd{[0xdeadbeef, ...]} changes under XOR fold ($\neq \tau$) and restores identically on double fold. \\
+\code{nonvac_gf256_shear_witness} & \cmd{gf256ShearForward 0xde 0xad 0x42} mutates dirty byte $u$, extracts exact \cmd{gf256FrobeniusSq 0x42}, and reverses to \cmd{(0xde, 0xad)}. \\
+\code{nonvac_prog5_x7_witness} & \cmd{prog5X7ExecInt 42 (-7) 11 3 = (42 + 576*3\^{}7, -7, 11)} ($1{,}259{,}754$ with non-zero dirty catalysts). \\
+\code{nonvac_cyc8_witness} & $0 \neq 1$ in $\mathbb{Z}[\zeta_8]$, $N(1+\zeta_8) = 2$, and $N((1+\zeta_8)^2) = 4$. \\
+\code{nonvac_social_partition_witness} & $N = 10{,}000$, $W = 8$: worker~0 owns $[0, 1250)$ and worker~7 owns $[8750, 10000)$. \\
+\code{nonvac_gray_scott_witness} & At $S = 1000$: uniform stencil evaluates to $0$ and boundary corner $(0, 1000, \dots, 1000)$ attains $+20{,}000 = +20S$. \\
+\code{nonvac_lineage_dag_witness} & Concrete $\mathbb{N}$-successor generation graph satisfies $\forall p\, c,\; c = p+1 \to p < c$ and $\neg \mathrm{Ancestor}(0, 0)$. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Empirical Evaluation and Polyglot Trade-Offs}
+
+\subsection{Paired Before-vs-After Benchmarks (Intel Core Ultra 9 275HX)}
+
+Tables~\ref{tab:core-bench} and~\ref{tab:social-bench}, together with Figures~\ref{fig:core-speedup} and~\ref{fig:social-scaling}, report paired before-vs-after measurements collected on the exact same physical host (Windows~11 x64, Intel Core Ultra~9 275HX, 24 logical processors, Bun~1.3.14, Zig~0.17.0) comparing baseline commit \code{a1c3886c} against the hardened build with zero visual, population, or cognitive degradation.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar=4pt,
+  width=0.96\textwidth,
+  height=5.8cm,
+  bar width=10pt,
+  enlarge x limits=0.14,
+  ylabel={Mean latency (ms, lower is better)},
+  symbolic x coords={Grid,Brain,Entity,Connectome,Instanced,Sum5},
+  xticklabels={\code{Grid},\code{Brain},\code{Entity},\code{Connectome},\code{Instanced},\textbf{Sum (5)}},
+  xtick=data,
+  ymin=0,
+  ymax=340,
+  ymajorgrids=true,
+  grid style={dashed,gray!30},
+  legend style={at={(0.5,1.04)},anchor=south,legend columns=2,font=\footnotesize,draw=gray!40,/tikz/every even column/.append style={column sep=10pt}},
+  nodes near coords,
+  nodes near coords style={font=\tiny,anchor=south},
+  every axis label/.append style={font=\footnotesize},
+  tick label style={font=\footnotesize}
+]
+\addplot[fill=cqmSlate!75,draw=cqmNavy] coordinates {
+  (Grid,2.91) (Brain,5.63) (Entity,103.70) (Connectome,170.16) (Instanced,6.86) (Sum5,289.26)
+};
+\addplot[fill=cqmTeal!85,draw=cqmNavy] coordinates {
+  (Grid,0.99) (Brain,2.92) (Entity,31.93) (Connectome,9.48) (Instanced,2.66) (Sum5,47.98)
+};
+\legend{{Baseline (\code{a1c3886c}; 10k entities)},{Hardened (Flat SoA + Zig WASM; 10k)}}
+\end{axis}
+\end{tikzpicture}
+\caption{Paired single-core headless latencies at $10{,}000$ entities (Intel Core Ultra~9 275HX, Bun~1.3.14, seed \code{1337}, 15 steady-state frames): overall 5-loop sum drops $6.03\times$ ($289.26 \to 47.98$~ms) and \code{Connectome.update} drops $17.95\times$ ($170.16 \to 9.48$~ms) with 0-ULP seeded determinism. CPU-only headless measurement; excludes WebGL GPU rendering.}
+\label{fig:core-speedup}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar=4pt,
+  width=0.94\textwidth,
+  height=5.2cm,
+  bar width=11pt,
+  enlarge x limits=0.13,
+  ylabel={Median \code{EntityManager.update} (ms)},
+  symbolic x coords={5k-1c,5k-8c-copy,5k-8c-sab,10k-1c,10k-8c-copy,10k-8c-sab},
+  xticklabels={5k 1c,5k 8c copy,5k 8c SAB,10k 1c,10k 8c copy,10k 8c SAB},
+  xtick=data,
+  ymin=0,
+  ymax=124,
+  ymajorgrids=true,
+  grid style={dashed,gray!30},
+  legend style={at={(0.5,1.04)},anchor=south,legend columns=2,font=\footnotesize,draw=gray!40,/tikz/every even column/.append style={column sep=10pt}},
+  nodes near coords,
+  nodes near coords style={font=\tiny,anchor=south},
+  every axis label/.append style={font=\footnotesize},
+  tick label style={font=\footnotesize}
+]
+\addplot[fill=cqmCoral!75,draw=cqmNavy] coordinates {
+  (5k-1c,57.8) (5k-8c-copy,58.8) (5k-8c-sab,33.7) (10k-1c,104.5) (10k-8c-copy,76.5) (10k-8c-sab,61.3)
+};
+\addplot[fill=cqmAmber!85,draw=cqmNavy] coordinates {
+  (5k-1c,13.4) (5k-8c-copy,11.1) (5k-8c-sab,7.8) (10k-1c,30.0) (10k-8c-copy,25.9) (10k-8c-sab,14.6)
+};
+\legend{{Baseline (\code{a1c3886c})},{Hardened (Zig WASM + Flat SoA + 8-Core SAB)}}
+\end{axis}
+\end{tikzpicture}
+\caption{Paired multi-core \code{scripts/bench-social-field.ts} medians (seed \code{0xb0d6e7}, 30 frames, 12~ms sleep gap, 8 worker cores on Intel Core Ultra~9 275HX). Under 8-core \code{SharedArrayBuffer}, $5{,}000$ organisms drop to $7.8$~ms ($4.32\times$) and $10{,}000$ organisms drop to $14.6$~ms ($4.20\times$). Host-local CPU timings vary with laptop thermal state.}
+\label{fig:social-scaling}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Paired single-core headless core-loop latencies (mean ms, seed \code{1337}, $15$ steady-state frames) comparing baseline commit \code{a1c3886c} against the hardened build on Intel Core Ultra~9 275HX.}
+\label{tab:core-bench}
+\begin{tabularx}{\textwidth}{@{}Yrrr@{}}
+\toprule
+\textbf{Subsystem / Workload} & \textbf{Baseline (\code{a1c3886c})} & \textbf{Hardened (Now)} & \textbf{Measured Ratio} \\
+\midrule
+\code{SpatialHash} rebuild ($5{,}000$ entities) & $1.99$~ms & $0.47$~ms & \textbf{$4.23\times$ faster} \\
+\code{EntityBrain.thinkAll} ($5{,}000$ entities) & $3.18$~ms & $1.49$~ms & \textbf{$2.13\times$ faster} \\
+\code{EntityManager.update} ($5{,}000$, 1 core) & $66.27$~ms & $22.02$~ms & \textbf{$3.01\times$ faster} \\
+\code{Connectome.update} ($5{,}000$, $20{,}677$ links) & $32.40$~ms & $3.96$~ms & \textbf{$8.18\times$ faster} \\
+\code{InstancedRenderer.sync} ($5{,}000$ entities) & $3.75$~ms & $1.98$~ms & \textbf{$1.89\times$ faster} \\
+\textbf{Sum of 5 core loops ($5{,}000$ entities)} & \textbf{$107.60$~ms} & \textbf{$29.92$~ms} & \textbf{$3.60\times$ faster} \\
+\midrule
+\code{SpatialHash} rebuild ($10{,}000$ entities) & $2.91$~ms & $0.99$~ms & \textbf{$2.94\times$ faster} \\
+\code{EntityBrain.thinkAll} ($10{,}000$ entities) & $5.63$~ms & $2.92$~ms & \textbf{$1.93\times$ faster} \\
+\code{EntityManager.update} ($10{,}000$, 1 core) & $103.70$~ms & $31.93$~ms & \textbf{$3.25\times$ faster} \\
+\quad of which \code{applyBehavior} ($10{,}000$) & $50.96$~ms & $7.21$~ms & \textbf{$7.07\times$ faster} \\
+\quad of which \code{scanSocialRange} solo ($10{,}000$) & $24.49$~ms & $9.81$~ms & \textbf{$2.50\times$ faster} \\
+\code{Connectome.update} ($10{,}000$, $81{,}188$ links) & $170.16$~ms & $9.48$~ms & \textbf{$17.95\times$ faster} \\
+\code{InstancedRenderer.sync} ($10{,}000$ entities) & $6.86$~ms & $2.66$~ms & \textbf{$2.58\times$ faster} \\
+\textbf{Sum of 5 core loops ($10{,}000$ entities)} & \textbf{$289.26$~ms} & \textbf{$47.98$~ms} & \textbf{$6.03\times$ faster} \\
+\midrule
+\code{ReactionDiffusion} ($256^2$, 1 step, JS / Zig) & $0.55$ / $1.10$~ms & $0.40$ / $0.47$~ms & JS faster ($768$~KiB copy) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Paired multi-core \code{scripts/bench-social-field.ts} medians (\code{POPS=5000,10000}, \code{FRAMES=30}, $12$~ms sleep render gap, 8 worker cores, seed \code{0xb0d6e7}) on Intel Core Ultra~9 275HX.}
+\label{tab:social-bench}
+\begin{tabularx}{\textwidth}{@{}Yrrr@{}}
+\toprule
+\textbf{Population / Execution Route} & \textbf{Baseline (\code{a1c3886c})} & \textbf{Hardened (Now)} & \textbf{Measured Ratio} \\
+\midrule
+$5{,}000$ organisms $\cdot$ 1 core & $57.8$~ms & $13.4$~ms & \textbf{$4.31\times$ faster} \\
+$5{,}000$ organisms $\cdot$ 8 cores, copied (phase 1) & $58.8$~ms (26/30) & $11.1$~ms (28/30) & \textbf{$5.30\times$ faster} \\
+$5{,}000$ organisms $\cdot$ 8 cores, \code{SharedArrayBuffer} & $33.7$~ms (28/30) & \textbf{$7.8$~ms} (28/30) & \textbf{$4.32\times$ faster} \\
+\midrule
+$10{,}000$ organisms $\cdot$ 1 core & $104.5$~ms & $30.0$~ms & \textbf{$3.48\times$ faster} \\
+$10{,}000$ organisms $\cdot$ 8 cores, copied (phase 1) & $76.5$~ms (26/30) & $25.9$~ms (28/30) & \textbf{$2.95\times$ faster} \\
+$10{,}000$ organisms $\cdot$ 8 cores, \code{SharedArrayBuffer} & $61.3$~ms (28/30) & \textbf{$14.6$~ms} (28/30) & \textbf{$4.20\times$ faster} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Polyglot Language and Substrate Trade-Off Analysis}
+
+Table~\ref{tab:polyglot} summarizes the division of responsibilities across CQM's active polyglot stack (TypeScript/Bun, Zig~0.17.0 WebAssembly, Lean~4.35.0, C++20/OpenGL/Jolt, and the Tsotchke mathematical substrates) together with why Rust, standalone C, and hand-written \code{.wat} assembly were deliberately evaluated and subsumed rather than adding redundant LLVM pipelines.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Comparative evaluation of languages and mathematical substrates in CQM v0.23.0.}
+\label{tab:polyglot}
+\begin{tabularx}{\textwidth}{@{}L{2.7cm}L{2.5cm}YY@{}}
+\toprule
+\textbf{Language / Stack} & \textbf{Status in CQM} & \textbf{Measured Strength} & \textbf{Boundary / Trade-Off} \\
+\midrule
+\textbf{Zig 0.17.0} (\code{wasm32-freestanding}) & Active (26 WASM kernels, $67{,}623$~B, 14 tests) & Zero runtime dependency; \cmd{ReleaseFast} \code{simd128} codegen; synchronous instantiation in browser, workers, and Bun. & Transfer copy dominates tiny single-step grids ($256^2$ Gray--Scott: $0.47$~ms vs.\ $0.40$~ms JS). \\
+\addlinespace
+\textbf{TypeScript / Bun 1.3.14} & Active (Orchestration, UI, workers) & Fast JIT on flat typed arrays; native \code{SharedArrayBuffer} worker pools; strict typing across 860+ source/test files. & Megamorphic object graphs and \code{Map} hashing degrade steeply above $5{,}000$ entities unless flattened to SoA. \\
+\addlinespace
+\textbf{Lean 4.35.0} (zero Mathlib) & Active (\code{lean/}, \code{C1}--\code{C11}, 5 kernels) & Machine-checks discrete catalytic, $\mathbb{Z}[\zeta_8]$, stencil, and partition invariants with zero \code{sorry} and zero external deps. & Proves discrete mathematical models only; does not verify JS JIT, WebGL shaders, or LLVM lowering. \\
+\addlinespace
+\textbf{C++20 / OpenGL / Jolt} (\code{native/}) & Active (Native desktop engine, oracle \& fuzzer) & Uncapped native 4K SDF ray-marching, Jolt physics, optional ASan/UBSan/libFuzzer, \code{cqm_apex_golden} oracle, and \code{cqm_apex_fuzz}. & Native executables cannot run directly inside a browser tab without WASM compilation. \\
+\addlinespace
+\textbf{Eshkol / Moonlab / QGTL / QRNG} & Active (TS ports \& Zig WASM kernels) & Exact AD, Taylor jets, DBSP deltas, $\mathbb{Z}[\zeta_8]$ algebra, Fubini--Study QGT, and FHS Chern invariants. & Statevector simulation scales as $O(2^n)$ ($n \le 8$ live); classical simulation confers no physical QPU advantage. \\
+\addlinespace
+\textbf{Rust / C / Assembly} & Evaluated (Subsumed by Zig + C++20) & Rust and C lower through the same LLVM \code{wasm32} backend as Zig; Zig \cmd{ReleaseFast} already emits \code{simd128}. & Adding a separate Cargo or hand-written \code{.wat} pipeline duplicates LLVM codegen with extra toolchain bloat. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Three-Cycle Hardening Audit, Limitations, and Threats to Validity}
+
+\subsection{Three-Cycle Hardening Summary}
+
+Across three hardening cycles (2026-11-26 to 2026-11-27), every finding was classified under the Build Standard for LLMs v1.2.0 10-class taxonomy (\code{bug}, \code{error}, \code{issue}, \code{problem}, \code{concern}, \code{dilemma}, \code{conflict}, \code{gap}, \code{hole}, \code{blindspot}) in \code{docs/reviews/2026-11-26-hardening-audit.md}:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Cycle 1 (Numerical Boundaries \& Catalytic Algebra):} Sealed \code{NaN}/$\pm\infty$ propagation across \code{scalar.ts}, \code{SpatialHash}, \code{SuperMind.think()}, \code{vqeEnergyProxy()}, \code{GlyphBrain}, \code{MechalogodromBrain}, and \code{stepOct2026WaveSubstrates()}; implemented Theorems~T1--T4 and \code{CatalyticXorArena} with 14/14 native Zig tests and unit/differential tests.
+  \item \textbf{Cycle 2 (Zero-Degradation CPU/GPU Optimization):} Deployed flat $128\times 128$ \code{SpatialHash}, 26-kernel Zig~0.17.0 \cmd{ReleaseFast} WASM (\code{cqm_connectome_step}, \code{cqm_social_scan_range}, \code{cqm_gray_scott_9pt_react_rgba_f32}), zero-allocation \code{decideFactionInto()}, scalar-inlined \code{src/sim/behaviors.ts}, single-call \code{rotation.set()}, WebGL shader program cache consolidation (\code{godjewel_v1}, \code{monolithSkinV109}, \code{cqmLivingGroundV1}, \code{alienVegetationV1}), \code{PostFx.needsComposer} idle bypass, GLSL div-by-zero/early-out guards, and \code{Atomics.add}-before-\code{Atomics.store} ordering in \code{social-field.ts}.
+  \item \textbf{Cycle 3 (Adversarial Self-Audit, Lean 4.35.0 Multi-Kernel Verification, C++20 Fuzzer \& Build Standard v1.2.0):} Added and multi-kernel-verified the zero-Mathlib Lean~4.35.0 discrete invariant suite (\code{lean/}, \code{C1}--\code{C11} + 7 non-vacuity witnesses, 5 distinct kernels / 6 completed runs), replaced \code{i128} overflow paths in \code{cqm_eshkol_cyclotomic8_mul} with zero-libcall 4-limb \code{U256}/\code{S256} arithmetic and 64-byte SIMD-aligned \code{scratchBase}, indexed \code{Connectome} line segments to 7 shared vertices ($-41.7\%$ vertex-shader invocations), expanded \code{PerfHud} with live GPU/WASM/SAB/mode/peak/heap telemetry, sealed high-$j$ \code{wigner9j}, overflow-proof NQS/VMC, pause-RNG, Jolt mass-override, \code{ai-sandbox}, and \code{copilot} secret-redaction boundaries, fixed the C++20 \code{native/CMakeLists.txt} libFuzzer linkage defect by adding \code{native/fuzz/apex_fuzz.cpp}, corrected 3 corrupted bibliography entries, resolved residual corporate-entity wording across \code{LICENSE} and \code{masters/*.xml}, and verified \cmd{100.0\%} Structure, \cmd{100.0\%} Completion, and \cmd{100.0\%} Core on \code{Audit-Repo.ps1}.
+\end{enumerate}
+
+\subsection{Limitations and Threats to Validity}
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Host-local benchmark validity and thermal variance:} Tables~\ref{tab:core-bench} and~\ref{tab:social-bench} measure one Windows~11 x64 laptop (Intel Core Ultra~9 275HX, Bun~1.3.14); repeated runs under warm laptop thermal load exhibit substantially higher absolute latency (e.g., $12.0$~ms at 5k and $36.9$~ms at 10k under concurrent background load), and mobile devices or Safari/Firefox JITs will differ further.
+  \item \textbf{Headless vs.\ full browser GPU timing:} The core-loop timings exclude browser DOM compositing and WebGL fragment-shader fillrate. Shader-cache deduplication and \code{PostFx.needsComposer} are verified structurally and behaviorally by unit tests, while live GPU frame times depend on display resolution and driver shader caches.
+  \item \textbf{Formal-verification scope boundary \& external replication:} The Lean~4.35.0 proofs in \code{lean/} machine-check discrete algebraic, integer-stencil, partition, and conservation models (\code{C1}--\code{C11}); they do not verify TypeScript JIT semantics, IEEE-754 floating-point rounding, Zig LLVM lowering, C++20 compilation, or WebGL rendering. No independent third-party replication has yet been logged in \code{REPLICATION.md}.
+  \item \textbf{Retained empirical failures:} Under ADR~0018, all canonical CQM-25 \code{assessment.score} fields remain \code{null} pending calibration, and the V4/Phase-B neural failures (\code{Ordinary}, \code{Predictor}, \code{Petri}, \code{Predictor-V3}) remain falsified hypotheses in \code{DEVIATIONS.md}.
+\end{itemize}
+
+\section{Reproducibility, CRediT Authorship, AI Disclosure, and Versioning}
+
+\textbf{Reproducibility.} From a clean checkout of CQM v0.23.0, every verification receipt reproduces via the following commands (full protocol in \code{REPLICATION.md}; SHA-256 digests in \code{data/MANIFEST.sha256} and \code{paper/MANIFEST.sha256}; standalone arXiv source archive in \code{paper/dist/arxiv_submission.tar.gz}):
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item \textbf{Core gate \& evals:} \cmd{bun install --frozen-lockfile}, \cmd{bun run check}, \cmd{bun evals/run-evals.ts}, \cmd{bun examples/catalytic-and-wasm.ts}.
+  \item \textbf{Zig \& Lean kernels:} \cmd{zig test zig/src/root.zig}; \cmd{cd lean \&\& lake build \&\& lake env lean VerifyAxioms.lean}.
+  \item \textbf{Benchmarks \& audit:} \cmd{POPS=5000,10000 FRAMES=30 bun scripts/bench-social-field.ts}; \cmd{pwsh -File scripts/Audit-Repo.ps1 -Path .}
+\end{itemize}
+
+\textbf{CRediT Authorship and AI-Assistance Disclosure.} \textbf{Alexander Stephen Donahue} (ORCID: \href{https://orcid.org/0009-0006-8168-9648}{0009-0006-8168-9648}): Conceptualization, Methodology, Software Architecture, Formal Analysis, Validation, Project Administration. Large language model coding assistants (Claude / Antigravity) were used under direct human direction for code refactoring, kernel implementation, Lean~4 proof drafting, test authoring, auditing, and LaTeX typesetting. \emph{Not done by AI:} final problem framing, acceptance decisions, epistemic-boundary governance, and verification authority; every Lean kernel verdict, Zig/C++20 compiler exit code, benchmark measurement, SHA-256 digest, and test count reported in this document was directly executed and verified against the local toolchain after the final edit.
+
+\textbf{Versioning, Withdrawal, and Conflicts of Interest.} Independent self-funded research; no external grants, institutional sponsorship, corporate affiliation, or competing financial interests are declared. No external peer review is claimed. Any future error affecting a theorem statement or benchmark receipt will be logged publicly in \code{ERRATA.md} with a superseding release or explicit withdrawal notice.
+
+{\raggedright\sloppy
+\bibliographystyle{plain}
+\bibliography{references}
+}
+
+\end{document}

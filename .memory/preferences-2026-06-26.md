@@ -15,7 +15,7 @@ Style, tone, and design choices for this project.
 
 ## Voice & docs
 
-- Two registers coexist deliberately: the mythopoetic "0thernes Corp / brutal-god / Quantum Wildbeyond"
+- Two registers coexist deliberately: the mythopoetic "brutal-god / Quantum Wildbeyond"
   voice for narrative surfaces, and the measured, receipt-disciplined voice for status/audit surfaces.
   Keep them distinct — never let the myth voice state unmeasured numbers as fact.
 - "Grow What Thou Wilt." Sentience/NHSI are GOALS, explicitly never claimed as reached.

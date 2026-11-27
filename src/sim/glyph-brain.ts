@@ -264,6 +264,10 @@ export class GlyphBrain {
   /** Ping-pong forward outputs — zero alloc per `think()`. */
   private readonly outA = new Float32Array(64);
   private readonly outB = new Float32Array(64);
+  /** Pre-allocated 32-element views & 10 organ 4-element views into `outA`/`outB` (eliminates 17 subarray heap allocations per beat). */
+  private readonly outA32: Float32Array;
+  private readonly outB32: Float32Array;
+  private readonly organInViews: readonly Float32Array[];
   private readonly organOut = new Float32Array(4);
   private readonly imgIn = new Float32Array(LATENT_DIM + NOISE_DIM);
   /** [38] Dedicated outputs so the predictor/memory/meta faculties actually reach the snapshot. */
@@ -278,6 +282,13 @@ export class GlyphBrain {
   constructor(index: number, seed: number) {
     this.index = index;
     const rng = mulberry32(seed ^ (index * 0x9e3779b9));
+
+    this.outA32 = this.outA.subarray(0, LATENT_DIM);
+    this.outB32 = this.outB.subarray(0, LATENT_DIM);
+    this.organInViews = Array.from({ length: ORGAN_COUNT }, (_, k) => {
+      const off = (k * 4) % LATENT_DIM;
+      return this.outA.subarray(off, off + 4);
+    });
 
     this.cortex = makeSubnet(SENSORY_DIM, 128, LATENT_DIM, rng);
     this.organs = Array.from({ length: ORGAN_COUNT }, () => makeSubnet(4, 16, 2, rng));
@@ -330,27 +341,27 @@ export class GlyphBrain {
   think(percept: Float32Array): GlyphBrainSnapshot {
     this.beat++;
 
-    // 1) PERCEIVE — cortex compresses senses into latent
+    // 1) PERCEIVE — cortex compresses senses into latent (non-finite channels sanitized to 0)
     for (let i = 0; i < SENSORY_DIM; i++) {
-      this.senses[i] = percept[i] ?? 0;
+      const v = percept[i];
+      this.senses[i] = v !== undefined && Number.isFinite(v) ? v : 0;
     }
     forwardSubnet(this.cortex, this.senses, this.scratch, this.outA);
 
     let organSum = 0;
     for (let k = 0; k < ORGAN_COUNT; k++) {
-      const off = (k * 4) % LATENT_DIM;
-      forwardSubnet(this.organs[k]!, this.outA.subarray(off, off + 4), this.scratch, this.organOut);
+      forwardSubnet(this.organs[k]!, this.organInViews[k]!, this.scratch, this.organOut);
       organSum += this.organOut[0]! + this.organOut[1]!;
     }
 
     for (let i = 0; i < NOISE_DIM; i++) {
       this.noise[i] = Math.sin(this.beat * 0.13 + i * 1.7) * 0.5;
     }
-    this.imgIn.set(this.outA.subarray(0, LATENT_DIM));
+    this.imgIn.set(this.outA32);
     this.imgIn.set(this.noise, LATENT_DIM);
     forwardSubnet(this.imagitron, this.imgIn, this.scratch, this.outB);
 
-    forwardSubnet(this.perceptor, this.outB.subarray(0, LATENT_DIM), this.scratch, this.organOut);
+    forwardSubnet(this.perceptor, this.outB32, this.scratch, this.organOut);
     // #187: aggregate all 4 perceptor critic channels rather than discarding channels 1..3
     let novelty = Math.min(
       1,
@@ -361,13 +372,13 @@ export class GlyphBrain {
           0.1,
     );
 
-    forwardSubnet(this.reasoner, this.outB.subarray(0, LATENT_DIM), this.scratch, this.outA);
+    forwardSubnet(this.reasoner, this.outB32, this.scratch, this.outA);
 
     // [38] Predictor = world model: forecast this beat's latent from the PREVIOUS latent, then the L1 gap
     // to the reasoned latent (outA) is prediction error → surprise, blended into novelty (the header's
     // advertised 'error → surprise'). Memory net folds into activity below. Own outputs so nothing is lost.
     forwardSubnet(this.predictor, this.latent, this.scratch, this.predOut);
-    forwardSubnet(this.memory, this.outA.subarray(0, LATENT_DIM), this.scratch, this.memOut);
+    forwardSubnet(this.memory, this.outA32, this.scratch, this.memOut);
     let surprise = 0;
     for (let i = 0; i < LATENT_DIM; i++) surprise += Math.abs(this.predOut[i]! - this.outA[i]!);
     surprise /= LATENT_DIM;
@@ -380,7 +391,7 @@ export class GlyphBrain {
     const aff1 = this.organOut[1] ?? 0;
     const aff2 = this.organOut[2] ?? 0;
 
-    forwardSubnet(this.motor, this.outA.subarray(0, LATENT_DIM), this.scratch, this.motorOut);
+    forwardSubnet(this.motor, this.outA32, this.scratch, this.motorOut);
 
     // [38] Meta self-monitor: reads reasoned latent + affect + motor and returns a self-model signal that
     // modulates the spike threshold below (previously constructed + param-counted but never run).
@@ -395,21 +406,24 @@ export class GlyphBrain {
     forwardSubnet(this.meta, this.metaIn, this.scratch, this.metaOut);
 
     // 9) Fused Hebbian plastic overlay update + Oja decay (#187) + fast-weight readback dot product
-    this.latentPrev.set(this.latent.subarray(0, LATENT_DIM));
+    this.latentPrev.set(this.latent);
+    const plastic = this.plastic;
+    const lPrev = this.latentPrev;
     for (let i = 0; i < LATENT_DIM; i++) {
       const row = i * LATENT_DIM;
       const ri = this.outA[i]!;
+      const rGain = 0.001 * ri;
       let pdot = 0;
       for (let j = 0; j < LATENT_DIM; j++) {
         const idx = row + j;
-        const lj = this.latentPrev[j]!;
-        let pv = this.plastic[idx]! * 0.998 + 0.001 * ri * lj;
+        const lj = lPrev[j]!;
+        let pv = plastic[idx]! * 0.998 + rGain * lj;
         if (pv > 0.5) pv = 0.5;
         else if (pv < -0.5) pv = -0.5;
-        this.plastic[idx] = pv;
+        plastic[idx] = pv;
         pdot += pv * lj;
       }
-      this.latent[i] = Math.tanh(this.latentPrev[i]! * 0.6 + ri * 0.4 + 0.05 * pdot);
+      this.latent[i] = Math.tanh(lPrev[i]! * 0.6 + ri * 0.4 + 0.05 * pdot);
     }
 
     // Activity = mean |latent| + organ contribution + [38] memory-net energy (mean |memOut|, small gain).

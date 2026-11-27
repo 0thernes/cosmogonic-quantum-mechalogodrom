@@ -47,14 +47,13 @@ function fact(n: number): number {
 }
 
 /**
- * ln(n!) table, 0..(4*J_MAX+2). The 6j/9j Racah sum needs factorials up to ~4*J (≈ 33! at J=8) — far
- * beyond the linear FACT table (25!) and the f64-exact factorial limit (18!). Evaluating those terms with
- * FACT silently dropped them (the `t+1 >= FACT.length` guard) and returned a wrong/near-zero 6j for j >= 7
- * (verified: {8 8 8;8 8 8} gave 4.2e-12 vs the true -1.265e-2). Log-factorials stay accurate to ~1e-14.
+ * ln(n!) table, 0..(6*J_MAX+2). The 6j Racah sum needs factorials up to ~4*J (≈ 33! at J=8), and
+ * the 9j sum over intermediate x up to 2*J_MAX reaches ~5*J+2 (42! at J=8). Log-factorials stay
+ * accurate to ~1e-14 across the entire range without overflowing or silently dropping high-x terms.
  */
 const LF: readonly number[] = (() => {
   const t: number[] = [0];
-  for (let n = 1; n <= 4 * IRREP_J_MAX + 2; n++) t.push(t[n - 1]! + Math.log(n));
+  for (let n = 1; n <= 6 * IRREP_J_MAX + 2; n++) t.push(t[n - 1]! + Math.log(n));
   return t;
 })();
 /** ln(n!) within range; +Infinity if out of range. */
@@ -193,6 +192,59 @@ function logTriangleDelta(a: number, b: number, c: number): number | null {
  * { j1 j2 j3 } = Δ(j1j2j3)Δ(j1j5j6)Δ(j4j2j6)Δ(j4j5j3)
  * { j4 j5 j6 }   · Σ_t (−1)^t (t+1)! / [ Π(t−αᵢ)! · Π(βⱼ−t)! ]
  */
+/**
+ * Internal log-space Racah 6j kernel without the public `IRREP_J_MAX` cap on intermediate
+ * recoupling indices (`wigner9j` requires intermediate `x` up to `2 * IRREP_J_MAX`).
+ */
+function wigner6jCore(
+  j1: number,
+  j2: number,
+  j3: number,
+  j4: number,
+  j5: number,
+  j6: number,
+): number {
+  if (j1 < 0 || j2 < 0 || j3 < 0 || j4 < 0 || j5 < 0 || j6 < 0) return 0;
+  const ld1 = logTriangleDelta(j1, j2, j3);
+  const ld2 = logTriangleDelta(j1, j5, j6);
+  const ld3 = logTriangleDelta(j4, j2, j6);
+  const ld4 = logTriangleDelta(j4, j5, j3);
+  if (ld1 === null || ld2 === null || ld3 === null || ld4 === null) return 0;
+  const logDelta = ld1 + ld2 + ld3 + ld4;
+  if (!Number.isFinite(logDelta)) return 0;
+
+  // a = lower bounds, b = upper bounds of the Racah sum index t.
+  const a0 = j1 + j2 + j3;
+  const a1 = j1 + j5 + j6;
+  const a2 = j4 + j2 + j6;
+  const a3 = j4 + j5 + j3;
+  const b0 = j1 + j2 + j4 + j5;
+  const b1 = j2 + j3 + j5 + j6;
+  const b2 = j3 + j1 + j6 + j4;
+  const tMin = Math.max(a0, a1, a2, a3);
+  const tMax = Math.min(b0, b1, b2);
+  if (tMin > tMax + 1e-9) return 0;
+
+  // Each summand = (-1)^t (t+1)! / [Prod(t-ai)! Prod(bj-t)!] * Delta1*Delta2*Delta3*Delta4, evaluated in
+  // LOG space so factorials up to ~5*J+2 stay exact without overflow.
+  let sum = 0;
+  for (let t = Math.round(tMin); t <= Math.round(tMax); t++) {
+    const v0 = t - a0;
+    const v1 = t - a1;
+    const v2 = t - a2;
+    const v3 = t - a3;
+    const w0 = b0 - t;
+    const w1 = b1 - t;
+    const w2 = b2 - t;
+    if (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0 || w0 < 0 || w1 < 0 || w2 < 0) continue;
+    const logTerm =
+      logDelta + lf(t + 1) - lf(v0) - lf(v1) - lf(v2) - lf(v3) - lf(w0) - lf(w1) - lf(w2);
+    if (!Number.isFinite(logTerm)) continue;
+    sum += sign(t) * Math.exp(logTerm);
+  }
+  return sum;
+}
+
 export function wigner6j(
   j1: number,
   j2: number,
@@ -201,48 +253,22 @@ export function wigner6j(
   j5: number,
   j6: number,
 ): number {
-  for (const j of [j1, j2, j3, j4, j5, j6]) if (j < 0 || j > IRREP_J_MAX) return 0;
-  const ld1 = logTriangleDelta(j1, j2, j3);
-  const ld2 = logTriangleDelta(j1, j5, j6);
-  const ld3 = logTriangleDelta(j4, j2, j6);
-  const ld4 = logTriangleDelta(j4, j5, j3);
-  if (ld1 === null || ld2 === null || ld3 === null || ld4 === null) return 0;
-  const logDelta = ld1 + ld2 + ld3 + ld4;
-
-  // a = lower bounds, b = upper bounds of the Racah sum index t.
-  const a = [j1 + j2 + j3, j1 + j5 + j6, j4 + j2 + j6, j4 + j5 + j3];
-  const b = [j1 + j2 + j4 + j5, j2 + j3 + j5 + j6, j3 + j1 + j6 + j4];
-  const tMin = Math.max(...a);
-  const tMax = Math.min(...b);
-  if (tMin > tMax + 1e-9) return 0;
-
-  // Each summand = (-1)^t (t+1)! / [Prod(t-ai)! Prod(bj-t)!] * Delta1*Delta2*Delta3*Delta4, evaluated in
-  // LOG space so the ~33! factorials at j=8 stay exact (the old linear-FACT path overflowed -> wrong/~0).
-  let sum = 0;
-  for (let t = Math.round(tMin); t <= Math.round(tMax); t++) {
-    let logTerm = logDelta + lf(t + 1);
-    let ok = true;
-    for (const ai of a) {
-      const v = t - ai;
-      if (v < 0) {
-        ok = false;
-        break;
-      }
-      logTerm -= lf(v);
-    }
-    if (!ok) continue;
-    for (const bj of b) {
-      const v = bj - t;
-      if (v < 0) {
-        ok = false;
-        break;
-      }
-      logTerm -= lf(v);
-    }
-    if (!ok || !Number.isFinite(logTerm)) continue;
-    sum += sign(t) * Math.exp(logTerm);
-  }
-  return sum;
+  if (
+    j1 < 0 ||
+    j1 > IRREP_J_MAX ||
+    j2 < 0 ||
+    j2 > IRREP_J_MAX ||
+    j3 < 0 ||
+    j3 > IRREP_J_MAX ||
+    j4 < 0 ||
+    j4 > IRREP_J_MAX ||
+    j5 < 0 ||
+    j5 > IRREP_J_MAX ||
+    j6 < 0 ||
+    j6 > IRREP_J_MAX
+  )
+    return 0;
+  return wigner6jCore(j1, j2, j3, j4, j5, j6);
 }
 
 /**
@@ -253,8 +279,8 @@ export function wigner6j(
  * { d e f } = Σ_x (2x+1){ f j x }{ b x h }{ x a d }
  * { g h j }
  *
- * x runs over the overlap of the triangles in half-integer steps. Returns 0
- * when no valid x exists. Exact (delegates to {@link wigner6j}).
+ * x runs over the overlap of the triangles in integer steps (up to 2·IRREP_J_MAX).
+ * Returns 0 when no valid x exists. Exact (delegates to {@link wigner6jCore}).
  */
 export function wigner9j(
   a: number,
@@ -273,9 +299,9 @@ export function wigner9j(
   if (xMin > xMax + 1e-9) return 0;
   let sum = 0;
   for (let x = xMin; x <= xMax + 1e-9; x += 1) {
-    const w1 = wigner6j(a, b, c, f, j, x);
-    const w2 = wigner6j(d, e, f, b, x, h);
-    const w3 = wigner6j(g, h, j, x, a, d);
+    const w1 = wigner6jCore(a, b, c, f, j, x);
+    const w2 = wigner6jCore(d, e, f, b, x, h);
+    const w3 = wigner6jCore(g, h, j, x, a, d);
     sum += sign(2 * x) * (2 * x + 1) * w1 * w2 * w3;
   }
   return sum;

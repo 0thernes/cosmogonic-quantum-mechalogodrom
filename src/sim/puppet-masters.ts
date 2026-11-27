@@ -507,9 +507,18 @@ export class PuppetMasterSystem implements PortalCullable, DomeFeeder, BigTreeFa
       // only de-escalates this puppeteer's own meddling; endpoint protection remains position-based.
       const memberProtected = this.isProtectedAt(here.x, here.z, i);
       const protectedHere = visitMode !== BigTreeFaunaIntentMode.Normal || memberProtected;
-      const localOpportunity = protectedHere
-        ? 0
-        : clamp(this.ctx.grid.query(here.x, here.z, PUP_OPP_R).length / PUP_OPP_CAP, 0, 1);
+      let localOppCount = 0;
+      if (!protectedHere) {
+        const cells = this.ctx.grid.queryCells(here.x, here.z, PUP_OPP_R);
+        for (let ci = 0; ci < cells.length; ci++) {
+          localOppCount += cells[ci]!.length;
+          if (localOppCount >= PUP_OPP_CAP) {
+            localOppCount = PUP_OPP_CAP;
+            break;
+          }
+        }
+      }
+      const localOpportunity = protectedHere ? 0 : clamp(localOppCount / PUP_OPP_CAP, 0, 1);
       const intelligence = this.ctx.organismIntelligence;
       const opportunity = intelligence?.enabled
         ? clamp(

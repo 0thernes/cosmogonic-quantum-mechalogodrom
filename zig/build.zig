@@ -8,6 +8,12 @@ pub fn build(b: *std.Build) void {
     const wasm_target = b.resolveTargetQuery(.{
         .cpu_arch = .wasm32,
         .os_tag = .freestanding,
+        .cpu_features_add = std.Target.wasm.featureSet(&.{
+            .simd128,
+            .bulk_memory,
+            .nontrapping_fptoint,
+            .sign_ext,
+        }),
     });
 
     const wasm_mod = b.createModule(.{

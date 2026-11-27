@@ -190,6 +190,7 @@ export class MechaBlaze {
       }
       entities.disposeManyDescending(this.deathIndices);
     }
+    if (dt <= 0) return;
     while ((this.respawns[this.respawnHead]?.at ?? Infinity) <= t) {
       const r = this.respawns[this.respawnHead++];
       if (r) entities.spawn(null, r.mi); // fresh random platform spot (rng-seeded)
